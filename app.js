@@ -1,14 +1,38 @@
 // Import database and auth modules
-import { initDatabase, getProducts, addOrder, getOrders, getUserOrders, addProduct, updateProduct, deleteProduct, updateOrderStatus, updateProductStock, getLowStockProducts, getNextProductId, updateUser, updateUserPassword, findUserByEmail } from './database.js';
+import { 
+  initDatabase, 
+  getProducts, 
+  addOrder, 
+  getOrders, 
+  getUserOrders, 
+  addProduct, 
+  updateProduct, 
+  deleteProduct, 
+  updateOrderStatus, 
+  updateProductStock, 
+  getLowStockProducts, 
+  getNextProductId, 
+  updateUser, 
+  updateUserPassword, 
+  findUserByEmail,
+  getUsers,
+  getFarmerProducts,
+  addFarmerProduct,
+  getFarmerProductsByUser,
+  approveFarmerProduct,
+  rejectFarmerProduct
+} from './database.js';
+
 import { 
   getCurrentUser, 
   isAuthenticated, 
   isAdmin, 
+  isFarmer,
   loginUser, 
   loginAdmin, 
   registerUser, 
   logout,
-  hashPassword,
+  hashPassword, 
   verifyPassword
 } from './auth.js';
 
@@ -33,7 +57,7 @@ function notify(message){
 }
 
 // ========================================
-// AUTHENTICATION UI HANDLERS
+// AUTHENTICATION & VIEW UI HANDLERS
 // ========================================
 
 // Page visibility handler (Landing page vs Marketplace)
@@ -51,30 +75,104 @@ function updatePageView() {
   }
 }
 
-// Check authentication status on load
+// Multi-role View Management: 'buyer' | 'admin' | 'farmer'
+const buyerView = document.getElementById("buyerView");
+const adminView = document.getElementById("adminView");
+const farmerView = document.getElementById("farmerView");
+
+function showView(viewName) {
+  if (viewName === 'admin') {
+    if (!isAdmin()) {
+      document.getElementById("adminLoginDialog")?.showModal();
+      return;
+    }
+    buyerView?.classList.add("hidden");
+    farmerView?.classList.add("hidden");
+    adminView?.classList.remove("hidden");
+    const adminBtn = document.getElementById("adminSwitch");
+    if (adminBtn) adminBtn.innerHTML = "🛍 View marketplace";
+    const farmerBtn = document.getElementById("farmerDashBtn");
+    if (farmerBtn) farmerBtn.innerHTML = "🌾 Farmer Dashboard";
+    loadAdminData();
+  } else if (viewName === 'farmer') {
+    if (!isAuthenticated()) {
+      document.getElementById("loginDialog")?.showModal();
+      return;
+    }
+    buyerView?.classList.add("hidden");
+    adminView?.classList.add("hidden");
+    farmerView?.classList.remove("hidden");
+    const farmerBtn = document.getElementById("farmerDashBtn");
+    if (farmerBtn) farmerBtn.innerHTML = "🛍 View marketplace";
+    const adminBtn = document.getElementById("adminSwitch");
+    if (adminBtn) adminBtn.innerHTML = "▦ Admin dashboard";
+    loadFarmerData();
+  } else {
+    // Default to buyer view
+    adminView?.classList.add("hidden");
+    farmerView?.classList.add("hidden");
+    buyerView?.classList.remove("hidden");
+    const adminBtn = document.getElementById("adminSwitch");
+    if (adminBtn) adminBtn.innerHTML = "▦ Admin dashboard";
+    const farmerBtn = document.getElementById("farmerDashBtn");
+    if (farmerBtn) farmerBtn.innerHTML = "🌾 Farmer Dashboard";
+    renderProducts();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showAdmin(on) {
+  showView(on ? 'admin' : 'buyer');
+}
+
+// Check authentication status on load and update badges
 function updateAuthUI() {
   const user = getCurrentUser();
   const authButtons = document.getElementById("authButtons");
   const userInfo = document.getElementById("userInfo");
   const adminSwitch = document.getElementById("adminSwitch");
+  const farmerDashBtn = document.getElementById("farmerDashBtn");
+  const userRoleBadge = document.getElementById("userRoleBadge");
   
-  if (isAuthenticated()) {
+  if (isAuthenticated() && user) {
     authButtons?.classList.add("hidden");
     userInfo?.classList.remove("hidden");
-    if (document.getElementById("userName") && user) {
+    if (document.getElementById("userName")) {
       document.getElementById("userName").textContent = user.name;
     }
+
+    if (userRoleBadge) {
+      if (user.role === 'admin') {
+        userRoleBadge.textContent = '👑 Admin';
+        userRoleBadge.style.background = '#eaf0e6';
+        userRoleBadge.style.color = 'var(--green)';
+      } else if (user.role === 'farmer') {
+        userRoleBadge.textContent = '🧑‍🌾 Farmer';
+        userRoleBadge.style.background = '#fef3c7';
+        userRoleBadge.style.color = '#92400e';
+      } else {
+        userRoleBadge.textContent = '🛒 Buyer';
+        userRoleBadge.style.background = '#e0f2fe';
+        userRoleBadge.style.color = '#0369a1';
+      }
+    }
     
-    // Show/hide admin button based on role
-    if (isAdmin()) {
+    // Show/hide buttons based on role
+    if (user.role === 'admin') {
       adminSwitch?.classList.remove("hidden");
+      farmerDashBtn?.classList.remove("hidden");
+    } else if (user.role === 'farmer') {
+      farmerDashBtn?.classList.remove("hidden");
+      adminSwitch?.classList.add("hidden");
     } else {
       adminSwitch?.classList.add("hidden");
+      farmerDashBtn?.classList.add("hidden");
     }
   } else {
     authButtons?.classList.remove("hidden");
     userInfo?.classList.add("hidden");
     adminSwitch?.classList.add("hidden");
+    farmerDashBtn?.classList.add("hidden");
   }
 }
 
@@ -92,18 +190,20 @@ document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
     updatePageView();
     document.getElementById("userLoginForm").reset();
 
-    // If logged in as admin, switch directly to admin dashboard
+    // Route directly based on role
     if (result.user.role === 'admin') {
-      showAdmin(true);
+      showView('admin');
+    } else if (result.user.role === 'farmer') {
+      showView('farmer');
     } else {
-      showAdmin(false);
+      showView('buyer');
     }
   } else {
     notify(result.error);
   }
 });
 
-// User Registration
+// User Registration with Role support
 document.getElementById("registerForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const name = document.getElementById("regName").value;
@@ -111,11 +211,13 @@ document.getElementById("registerForm")?.addEventListener("submit", (e) => {
   const password = document.getElementById("regPassword").value;
   const phone = document.getElementById("regPhone").value;
   const address = document.getElementById("regAddress").value;
+  const role = document.querySelector('input[name="regRole"]:checked')?.value || 'buyer';
   
-  const result = registerUser({ name, email, password, phone, address });
+  const result = registerUser({ name, email, password, phone, address, role });
   if (result.success) {
     document.getElementById("registerDialog").close();
-    notify("Registration successful! Please login.");
+    const roleLabel = role === 'farmer' ? 'Farmer' : 'Buyer';
+    notify(`Account created successfully as ${roleLabel}! Please login.`);
     document.getElementById("registerForm").reset();
     document.getElementById("loginDialog").showModal();
   } else {
@@ -135,7 +237,7 @@ document.getElementById("adminLoginForm")?.addEventListener("submit", (e) => {
     notify("Admin access granted");
     updateAuthUI();
     updatePageView();
-    showAdmin(true);
+    showView('admin');
     document.getElementById("adminLoginForm").reset();
   } else {
     notify(result.error);
@@ -148,7 +250,7 @@ document.getElementById("logoutButton")?.addEventListener("click", () => {
   notify("Logged out successfully");
   updateAuthUI();
   updatePageView();
-  showAdmin(false);
+  showView('buyer');
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
@@ -672,33 +774,30 @@ function cancelStatusChange() {
 window.confirmStatusChange = confirmStatusChange;
 window.cancelStatusChange = cancelStatusChange;
 
-const buyer=document.getElementById("buyerView"),admin=document.getElementById("adminView");
-
-function showAdmin(on){
-  if (on && !isAdmin()) {
-    document.getElementById("adminLoginDialog").showModal();
-    return;
-  }
-  
-  buyer.classList.toggle("hidden",on);
-  admin.classList.toggle("hidden",!on);
-  document.getElementById("adminSwitch").innerHTML=on?"🛍 View marketplace":"▦ Admin dashboard";
-  window.scrollTo({top:0,behavior:"smooth"});
-  
-  if (on) {
-    loadAdminData();
-  }
-}
-
-document.getElementById("adminSwitch")?.addEventListener("click",()=>{
+// Navigation button listeners
+document.getElementById("adminSwitch")?.addEventListener("click", () => {
   if (!isAuthenticated()) {
-    document.getElementById("adminLoginDialog").showModal();
+    document.getElementById("adminLoginDialog")?.showModal();
     return;
   }
-  showAdmin(admin.classList.contains("hidden"));
+  const isCurrentlyAdmin = adminView && !adminView.classList.contains("hidden");
+  showView(isCurrentlyAdmin ? 'buyer' : 'admin');
 });
 
-document.getElementById("backToShop")?.addEventListener("click",()=>showAdmin(false));
+document.getElementById("backToShop")?.addEventListener("click", () => showView('buyer'));
+
+document.getElementById("farmerDashBtn")?.addEventListener("click", () => {
+  if (!isAuthenticated()) {
+    document.getElementById("loginDialog")?.showModal();
+    return;
+  }
+  const isCurrentlyFarmer = farmerView && !farmerView.classList.contains("hidden");
+  showView(isCurrentlyFarmer ? 'buyer' : 'farmer');
+});
+
+document.getElementById("farmerBackToShop")?.addEventListener("click", () => showView('buyer'));
+document.getElementById("fQuickBrowse")?.addEventListener("click", () => showView('buyer'));
+document.getElementById("fQuickSubmit")?.addEventListener("click", () => activateFarmerTab("fSubmit"));
 
 // Load admin dashboard data
 function loadAdminData() {
@@ -721,7 +820,7 @@ function loadAdminData() {
     lowStockSection = document.createElement('div');
     lowStockSection.id = 'lowStockAlert';
     lowStockSection.className = 'admin-note low-stock-alert';
-    statsGrid.insertAdjacentElement('afterend', lowStockSection);
+    statsGrid?.insertAdjacentElement('afterend', lowStockSection);
   }
   
   if (lowStockProducts.length > 0) {
@@ -729,97 +828,352 @@ function loadAdminData() {
       `<div class="low-stock-item"><strong>${p.emoji} ${p.name}</strong><span class="stock-level ${p.stock === 0 ? 'zero' : 'low'}">${p.stock} units</span></div>`
     ).join('');
     
-    lowStockSection.innerHTML = `
-      <span style="color: #d97706; font-size: 20px;">⚠</span>
-      <div>
-        <strong>Low Stock Alert (${lowStockProducts.length} product${lowStockProducts.length > 1 ? 's' : ''})</strong>
-        <p>The following products are running low on inventory:</p>
-        <div class="low-stock-list">${lowStockList}</div>
-      </div>
-    `;
+    if (lowStockSection) {
+      lowStockSection.innerHTML = `
+        <span style="color: #d97706; font-size: 20px;">⚠</span>
+        <div>
+          <strong>Low Stock Alert (${lowStockProducts.length} product${lowStockProducts.length > 1 ? 's' : ''})</strong>
+          <p>The following products are running low on inventory:</p>
+          <div class="low-stock-list">${lowStockList}</div>
+        </div>
+      `;
+    }
   } else if (lowStockSection) {
     lowStockSection.remove();
   }
   
   // Recent orders
-  document.getElementById("recentOrders").innerHTML = orders.slice(-4).reverse().map(o=>
-    `<tr><td class="order-id">${o.id}</td><td>${o.userName}</td><td>${peso(o.total)}</td><td><span class="status ${o.status.toLowerCase()}">${o.status}</span></td></tr>`
-  ).join("");
+  const recentOrdersEl = document.getElementById("recentOrders");
+  if (recentOrdersEl) {
+    recentOrdersEl.innerHTML = orders.slice(-4).reverse().map(o=>
+      `<tr><td class="order-id">${o.id}</td><td>${o.userName}</td><td>${peso(o.total)}</td><td><span class="status ${o.status.toLowerCase()}">${o.status}</span></td></tr>`
+    ).join("");
+  }
   
   // All orders with status dropdown
-  document.getElementById("ordersTable").innerHTML = orders.slice().reverse().map(o=>{
-    const timeAgo = o.updatedAt && o.status !== 'Pending' ? `<small style="display:block;font-size:9px;color:#89938a;margin-top:3px;">Updated ${getTimeAgo(o.updatedAt)}</small>` : '';
-    return `<tr>
-      <td class="order-id">${o.id}</td>
-      <td>${o.userName}</td>
-      <td>${o.items.length} items</td>
-      <td>${peso(o.total)}</td>
-      <td>
-        <select class="status-dropdown status ${o.status.toLowerCase()}" data-order-id="${o.id}" data-current-status="${o.status}">
-          <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
-          <option value="Processing" ${o.status==='Processing'?'selected':''}>Processing</option>
-          <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
-          <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
-        </select>
-        ${timeAgo}
-      </td>
-    </tr>`;
-  }).join("");
-  
-  // Add event listeners to status dropdowns
-  document.querySelectorAll('.status-dropdown').forEach(dropdown => {
-    dropdown.addEventListener('change', (e) => {
-      const orderId = e.target.dataset.orderId;
-      const oldStatus = e.target.dataset.currentStatus;
-      const newStatus = e.target.value;
-      
-      if (oldStatus !== newStatus) {
-        showStatusChangeConfirmation(orderId, oldStatus, newStatus, e.target);
-      }
+  const ordersTableEl = document.getElementById("ordersTable");
+  if (ordersTableEl) {
+    ordersTableEl.innerHTML = orders.slice().reverse().map(o=>{
+      const timeAgo = o.updatedAt && o.status !== 'Pending' ? `<small style="display:block;font-size:9px;color:#89938a;margin-top:3px;">Updated ${getTimeAgo(o.updatedAt)}</small>` : '';
+      return `<tr>
+        <td class="order-id">${o.id}</td>
+        <td>${o.userName}</td>
+        <td>${o.items.length} items</td>
+        <td>${peso(o.total)}</td>
+        <td>
+          <select class="status-dropdown status ${o.status.toLowerCase()}" data-order-id="${o.id}" data-current-status="${o.status}">
+            <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
+            <option value="Processing" ${o.status==='Processing'?'selected':''}>Processing</option>
+            <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
+            <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
+          </select>
+          ${timeAgo}
+        </td>
+      </tr>`;
+    }).join("");
+    
+    // Add event listeners to status dropdowns
+    document.querySelectorAll('.status-dropdown').forEach(dropdown => {
+      dropdown.addEventListener('change', (e) => {
+        const orderId = e.target.dataset.orderId;
+        const oldStatus = e.target.dataset.currentStatus;
+        const newStatus = e.target.value;
+        
+        if (oldStatus !== newStatus) {
+          showStatusChangeConfirmation(orderId, oldStatus, newStatus, e.target);
+        }
+      });
     });
-  });
+  }
   
   // Products table with color-coded stock levels, clickable rows, and delete buttons
-  document.getElementById("productsTable").innerHTML = allProducts.map(p=>{
-    let stockBadge, stockClass;
-    if (p.stock === 0) {
-      stockBadge = 'Out of stock';
-      stockClass = 'cancelled';
-    } else if (p.stock < 10) {
-      stockBadge = `Low stock (${p.stock})`;
-      stockClass = 'pending';
-    } else {
-      stockBadge = `In stock (${p.stock})`;
-      stockClass = 'approved';
-    }
-    
-    return `<tr style="cursor: pointer;" data-product-id="${p.id}">
-      <td onclick="openEditProductModal(${p.id})"><strong>${p.emoji} ${p.name}</strong></td>
-      <td onclick="openEditProductModal(${p.id})">${p.category}</td>
-      <td onclick="openEditProductModal(${p.id})">${peso(p.price)} / ${p.unit}</td>
-      <td onclick="openEditProductModal(${p.id})">${p.farmer}</td>
-      <td onclick="openEditProductModal(${p.id})"><span class="status ${stockClass}">${stockBadge}</span></td>
-      <td><button onclick="event.stopPropagation(); openDeleteProductModal(${p.id})" style="background: #fee; color: #b91c1c; border: 0; padding: 6px 10px; border-radius: 6px; font-size: 9px; font-weight: 700; cursor: pointer;">Delete</button></td>
-    </tr>`;
-  }).join("");
+  const productsTableEl = document.getElementById("productsTable");
+  if (productsTableEl) {
+    productsTableEl.innerHTML = allProducts.map(p=>{
+      let stockBadge, stockClass;
+      if (p.stock === 0) {
+        stockBadge = 'Out of stock';
+        stockClass = 'cancelled';
+      } else if (p.stock < 10) {
+        stockBadge = `Low stock (${p.stock})`;
+        stockClass = 'pending';
+      } else {
+        stockBadge = `In stock (${p.stock})`;
+        stockClass = 'approved';
+      }
+      
+      return `<tr style="cursor: pointer;" data-product-id="${p.id}">
+        <td onclick="openEditProductModal(${p.id})"><strong>${p.emoji} ${p.name}</strong></td>
+        <td onclick="openEditProductModal(${p.id})">${p.category}</td>
+        <td onclick="openEditProductModal(${p.id})">${peso(p.price)} / ${p.unit}</td>
+        <td onclick="openEditProductModal(${p.id})">${p.farmer}</td>
+        <td onclick="openEditProductModal(${p.id})"><span class="status ${stockClass}">${stockBadge}</span></td>
+        <td><button onclick="event.stopPropagation(); openDeleteProductModal(${p.id})" style="background: #fee; color: #b91c1c; border: 0; padding: 6px 10px; border-radius: 6px; font-size: 9px; font-weight: 700; cursor: pointer;">Delete</button></td>
+      </tr>`;
+    }).join("");
+  }
   
   // Top products (mock data)
   const topItems=[["🥭","Carabao Mangoes","34 orders","₱4,080"],["🥬","Fresh Pechay","29 orders","₱1,015"],["🌾","Brown Rice","24 orders","₱1,392"],["🍅","Organic Tomatoes","21 orders","₱1,365"]];
-  document.getElementById("topProducts").innerHTML=topItems.map(([emoji,name,orders,amount])=>`<div class="top-product"><div class="top-product-emoji">${emoji}</div><div><strong>${name}</strong><small>${orders}</small></div><b>${amount}</b></div>`).join("");
+  const topProductsEl = document.getElementById("topProducts");
+  if (topProductsEl) {
+    topProductsEl.innerHTML=topItems.map(([emoji,name,orders,amount])=>`<div class="top-product"><div class="top-product-emoji">${emoji}</div><div><strong>${name}</strong><small>${orders}</small></div><b>${amount}</b></div>`).join("");
+  }
+
+  // Load Pending Approvals, Farmers list, and Users list
+  loadAdminPendingAndUsers();
 }
+
+// Load pending farmer submissions, farmers list, and users list
+function loadAdminPendingAndUsers() {
+  const pendingSubmissions = getFarmerProducts().filter(p => p.status === 'pending');
+  const pendingCountEl = document.getElementById("pendingCount");
+  const pendingEmptyState = document.getElementById("pendingEmptyState");
+  const pendingTable = document.getElementById("pendingTable");
+  const pendingBody = document.getElementById("pendingProductsBody");
+
+  // Tab counter badge
+  const pendingTab = document.querySelector('.admin-tab[data-panel="pending"]');
+  if (pendingTab) {
+    pendingTab.innerHTML = `Pending Approvals ${pendingSubmissions.length > 0 ? `<span style="background:#d97706;color:white;padding:2px 7px;border-radius:10px;font-size:10px;margin-left:4px;font-weight:700;">${pendingSubmissions.length}</span>` : ''}`;
+  }
+
+  if (pendingCountEl) {
+    pendingCountEl.textContent = `${pendingSubmissions.length} pending`;
+  }
+
+  if (pendingSubmissions.length === 0) {
+    if (pendingEmptyState) pendingEmptyState.style.display = 'block';
+    if (pendingTable) pendingTable.style.display = 'none';
+  } else {
+    if (pendingEmptyState) pendingEmptyState.style.display = 'none';
+    if (pendingTable) pendingTable.style.display = 'table';
+    if (pendingBody) {
+      pendingBody.innerHTML = pendingSubmissions.map(p => `
+        <tr>
+          <td><strong>${p.emoji || '🌿'} ${p.name}</strong><br><small style="color:#879188;">${p.origin}</small></td>
+          <td>${p.category}</td>
+          <td>${peso(p.price)} / ${p.unit}</td>
+          <td>${p.stock}</td>
+          <td><strong>${p.farmerName}</strong><br><small style="color:#879188;">${p.farmerEmail || ''}</small></td>
+          <td>${getTimeAgo(p.submittedAt)}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="primary-small" style="background:#174b35;color:white;border:0;padding:6px 10px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;" onclick="handleApproveFarmerProduct('${p.id}')">✓ Approve</button>
+              <button style="background:#fee2e2;color:#b91c1c;border:0;padding:6px 10px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;" onclick="handleRejectFarmerProduct('${p.id}')">✕ Reject</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // Registered Farmers table
+  const allUsers = getUsers();
+  const farmers = allUsers.filter(u => u.role === 'farmer');
+  const farmersListTable = document.getElementById("farmersListTable");
+  if (farmersListTable) {
+    if (farmers.length === 0) {
+      farmersListTable.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:16px;color:#879188;">No registered farmers yet</td></tr>`;
+    } else {
+      const allFarmerProducts = getFarmerProducts();
+      farmersListTable.innerHTML = farmers.map(f => {
+        const prodCount = allFarmerProducts.filter(p => p.farmerId === f.id || p.farmerEmail === f.email).length;
+        const joinedDate = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Demo account';
+        return `<tr>
+          <td><strong>🧑‍🌾 ${f.name}</strong></td>
+          <td>${f.email}</td>
+          <td>${f.phone || 'N/A'}</td>
+          <td>${f.address || 'N/A'}</td>
+          <td><strong>${prodCount}</strong> item${prodCount !== 1 ? 's' : ''}</td>
+          <td>${joinedDate}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+
+  // All Users table
+  const usersTable = document.getElementById("usersTable");
+  if (usersTable) {
+    usersTable.innerHTML = allUsers.map(u => {
+      const roleColor = u.role === 'admin' ? '#174b35' : (u.role === 'farmer' ? '#d97706' : '#0284c7');
+      const roleBg = u.role === 'admin' ? '#eaf0e6' : (u.role === 'farmer' ? '#fef3c7' : '#e0f2fe');
+      const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Demo account';
+      return `<tr>
+        <td><strong>${u.name}</strong></td>
+        <td>${u.email}</td>
+        <td><span style="background:${roleBg};color:${roleColor};padding:3px 8px;border-radius:6px;font-size:10px;font-weight:700;text-transform:capitalize;">${u.role || 'buyer'}</span></td>
+        <td>${u.phone || 'N/A'}</td>
+        <td>${u.address || 'N/A'}</td>
+        <td>${joinedDate}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+// Global approval & rejection handlers
+window.handleApproveFarmerProduct = function(id) {
+  const result = approveFarmerProduct(id);
+  if (result) {
+    products = getProducts();
+    notify(`"${result.name}" approved and published to marketplace!`);
+    loadAdminData();
+    renderProducts();
+  } else {
+    notify("Could not approve product");
+  }
+};
+
+window.handleRejectFarmerProduct = function(id) {
+  const result = rejectFarmerProduct(id);
+  if (result) {
+    notify("Product submission rejected");
+    loadAdminData();
+  } else {
+    notify("Could not reject product");
+  }
+};
 
 function activatePanel(panel){
   document.querySelectorAll(".admin-tab").forEach(b=>b.classList.toggle("active",b.dataset.panel===panel));
   document.querySelectorAll(".admin-panel").forEach(p=>p.classList.add("hidden"));
-  document.getElementById("admin"+panel[0].toUpperCase()+panel.slice(1)).classList.remove("hidden");
+  const target = document.getElementById("admin"+panel[0].toUpperCase()+panel.slice(1));
+  if (target) target.classList.remove("hidden");
   
-  if (panel === "overview" || panel === "orders" || panel === "products") {
-    loadAdminData();
-  }
+  loadAdminData();
 }
 
 document.querySelectorAll(".admin-tab").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.panel)));
 document.querySelectorAll("[data-open-panel]").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.openPanel)));
+
+// ========================================
+// FARMER DASHBOARD LOGIC
+// ========================================
+
+function loadFarmerData() {
+  const user = getCurrentUser();
+  if (!user) return;
+
+  const greeting = document.getElementById("farmerGreetingTitle");
+  if (greeting) {
+    greeting.innerHTML = `Welcome, ${user.name} <span>🌾</span>`;
+  }
+
+  // Get products for this farmer (or all demo if demo farmer)
+  const allSubmissions = getFarmerProducts();
+  const mySubmissions = user.id === 'farmer-demo' 
+    ? allSubmissions 
+    : allSubmissions.filter(p => p.farmerId === user.id || p.farmerEmail === user.email);
+
+  const total = mySubmissions.length;
+  const approved = mySubmissions.filter(p => p.status === 'approved').length;
+  const pending = mySubmissions.filter(p => p.status === 'pending').length;
+  const rejected = mySubmissions.filter(p => p.status === 'rejected').length;
+
+  if (document.getElementById("fStatTotal")) document.getElementById("fStatTotal").textContent = total;
+  if (document.getElementById("fStatApproved")) document.getElementById("fStatApproved").textContent = approved;
+  if (document.getElementById("fStatPending")) document.getElementById("fStatPending").textContent = pending;
+  if (document.getElementById("fStatRejected")) document.getElementById("fStatRejected").textContent = rejected;
+
+  // Recent submissions in Overview
+  const recentSubs = document.getElementById("farmerRecentSubs");
+  if (recentSubs) {
+    if (mySubmissions.length === 0) {
+      recentSubs.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#879188;padding:16px;">No submissions yet</td></tr>`;
+    } else {
+      recentSubs.innerHTML = mySubmissions.slice(-5).reverse().map(p => {
+        const statusClass = p.status === 'approved' ? 'approved' : (p.status === 'rejected' ? 'cancelled' : 'pending');
+        return `<tr>
+          <td><strong>${p.emoji || '🌿'} ${p.name}</strong><br><small style="color:#879188;">${peso(p.price)} / ${p.unit}</small></td>
+          <td><span class="status ${statusClass}">${p.status.toUpperCase()}</span></td>
+          <td>${getTimeAgo(p.submittedAt)}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+
+  // My Products table
+  const productsTable = document.getElementById("farmerProductsTable");
+  const emptyState = document.getElementById("farmerProductsEmpty");
+  if (productsTable) {
+    if (mySubmissions.length === 0) {
+      productsTable.innerHTML = '';
+      if (emptyState) emptyState.style.display = 'block';
+    } else {
+      if (emptyState) emptyState.style.display = 'none';
+      productsTable.innerHTML = mySubmissions.slice().reverse().map(p => {
+        const statusClass = p.status === 'approved' ? 'approved' : (p.status === 'rejected' ? 'cancelled' : 'pending');
+        return `<tr>
+          <td><strong>${p.emoji || '🌿'} ${p.name}</strong></td>
+          <td>${p.category}</td>
+          <td>${peso(p.price)} / ${p.unit}</td>
+          <td>${p.stock} units</td>
+          <td><span class="status ${statusClass}">${p.status.toUpperCase()}</span></td>
+          <td>${getTimeAgo(p.submittedAt)}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+}
+
+// Farmer tab switching
+function activateFarmerTab(tabId) {
+  document.querySelectorAll("#farmerTabsBar .admin-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.fpanel === tabId);
+  });
+  document.querySelectorAll(".farmer-panel-section").forEach(sec => {
+    sec.classList.toggle("hidden", sec.id !== tabId);
+  });
+  loadFarmerData();
+}
+
+document.querySelectorAll("#farmerTabsBar .admin-tab").forEach(btn => {
+  btn.addEventListener("click", () => activateFarmerTab(btn.dataset.fpanel));
+});
+
+// Farmer Submit Product Form Handler
+document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const user = getCurrentUser();
+  if (!user) {
+    notify("Please login as farmer first");
+    return;
+  }
+
+  const name = document.getElementById("fSubName").value.trim();
+  const category = document.getElementById("fSubCategory").value;
+  const price = parseFloat(document.getElementById("fSubPrice").value);
+  const unit = document.getElementById("fSubUnit").value.trim();
+  const stock = parseInt(document.getElementById("fSubStock").value);
+  const origin = document.getElementById("fSubOrigin").value.trim();
+  const tag = document.getElementById("fSubTag").value.trim() || 'Farm fresh';
+  const emoji = document.getElementById("fSubEmoji").value.trim() || '🌿';
+  const image = document.getElementById("fSubImage").value.trim();
+  const description = document.getElementById("fSubDescription").value.trim();
+
+  addFarmerProduct({
+    farmerId: user.id,
+    farmerName: user.name,
+    farmerEmail: user.email,
+    name,
+    category,
+    price,
+    unit,
+    stock,
+    origin,
+    tag,
+    emoji,
+    image,
+    description
+  });
+
+  notify(`"${name}" submitted successfully! Sent to admin for approval.`);
+  document.getElementById("farmerSubmitForm").reset();
+  loadFarmerData();
+
+  // Switch to My Products tab so farmer sees their submission
+  activateFarmerTab("fMyProducts");
+});
 
 // ========================================
 // PRODUCT CRUD
@@ -1016,6 +1370,81 @@ function initLandingHandlers() {
   });
 }
 
+function initQuickCredsAndRoleSelector() {
+  // Quick credentials clicking in login dialog
+  document.querySelectorAll(".login-quick-creds span, .login-quick-creds code").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", () => {
+      const text = el.textContent.toLowerCase();
+      if (text.includes("admin")) {
+        const emailInput = document.getElementById("loginEmail");
+        const passInput = document.getElementById("loginPassword");
+        if (emailInput && passInput) {
+          emailInput.value = "admin@anihan.ph";
+          passInput.value = "anihan2024admin";
+          notify("Admin credentials filled! Click Login.");
+        }
+      } else if (text.includes("farmer")) {
+        const emailInput = document.getElementById("loginEmail");
+        const passInput = document.getElementById("loginPassword");
+        if (emailInput && passInput) {
+          emailInput.value = "farmer@anihan.ph";
+          passInput.value = "farmer123";
+          notify("Farmer credentials filled! Click Login.");
+        }
+      } else if (text.includes("buyer")) {
+        const emailInput = document.getElementById("loginEmail");
+        const passInput = document.getElementById("loginPassword");
+        if (emailInput && passInput) {
+          emailInput.value = "buyer@anihan.ph";
+          passInput.value = "buyer123";
+          notify("Buyer credentials filled! Click Login.");
+        }
+      }
+    });
+  });
+
+  // Admin modal quick credentials
+  document.querySelectorAll("#adminLoginForm .login-quick-creds code").forEach(el => {
+    el.style.cursor = "pointer";
+    el.addEventListener("click", () => {
+      const emailInput = document.getElementById("adminEmail");
+      const passInput = document.getElementById("adminPassword");
+      if (emailInput && passInput) {
+        emailInput.value = "admin@anihan.ph";
+        passInput.value = "anihan2024admin";
+        notify("Admin credentials filled!");
+      }
+    });
+  });
+
+  // Role selector visual styling in register dialog
+  document.querySelectorAll('input[name="regRole"]').forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      const isBuyer = e.target.value === 'buyer';
+      const buyerOpt = document.getElementById('roleBuyerOption');
+      const farmerOpt = document.getElementById('roleFarmerOption');
+      if (buyerOpt && farmerOpt) {
+        if (isBuyer) {
+          buyerOpt.style.borderColor = 'var(--green)';
+          buyerOpt.style.background = '#eaf5ec';
+          buyerOpt.style.color = 'var(--green)';
+          farmerOpt.style.borderColor = 'var(--line)';
+          farmerOpt.style.background = 'white';
+          farmerOpt.style.color = '#6f7c71';
+        } else {
+          farmerOpt.style.borderColor = '#d97706';
+          farmerOpt.style.background = '#fef3c7';
+          farmerOpt.style.color = '#92400e';
+          buyerOpt.style.borderColor = 'var(--line)';
+          buyerOpt.style.background = 'white';
+          buyerOpt.style.color = '#6f7c71';
+        }
+      }
+    });
+  });
+}
+
 // ========================================
 // INITIALIZE
 // ========================================
@@ -1025,3 +1454,16 @@ updateAuthUI();
 updatePageView();
 initPasswordToggles();
 initLandingHandlers();
+initQuickCredsAndRoleSelector();
+
+// If page loaded while authenticated, route to appropriate view
+if (isAuthenticated()) {
+  const currentUser = getCurrentUser();
+  if (currentUser?.role === 'admin') {
+    showView('admin');
+  } else if (currentUser?.role === 'farmer') {
+    showView('farmer');
+  } else {
+    showView('buyer');
+  }
+}

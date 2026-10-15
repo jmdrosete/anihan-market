@@ -47,17 +47,18 @@ export function initDatabase() {
     localStorage.setItem('anihan_orders', JSON.stringify([]));
   }
   
-  // Ensure default admin and demo accounts exist in anihan_users
+  // Ensure default admin, demo buyer, and demo farmer exist in anihan_users
   const existingUsers = localStorage.getItem('anihan_users');
   let users = existingUsers ? JSON.parse(existingUsers) : [];
   
-  const hasAdmin = users.some(u => 
+  // Find or create admin
+  let adminUser = users.find(u => 
     (u.email && u.email.toLowerCase() === 'admin@anihan.ph') || 
     (u.username && u.username.toLowerCase() === 'admin') ||
     u.role === 'admin'
   );
 
-  if (!hasAdmin) {
+  if (!adminUser) {
     users.push({
       id: 'admin',
       name: 'Administrator',
@@ -69,14 +70,20 @@ export function initDatabase() {
       role: 'admin',
       createdAt: new Date().toISOString()
     });
+  } else {
+    // Ensure admin has valid username, role, and password hash
+    adminUser.username = 'admin';
+    adminUser.role = 'admin';
+    adminUser.passwordHash = btoa('anihan2024admin');
   }
 
-  const hasDemoBuyer = users.some(u => 
+  // Find or create demo buyer
+  let buyerUser = users.find(u => 
     (u.email && u.email.toLowerCase() === 'buyer@anihan.ph') ||
     (u.username && u.username.toLowerCase() === 'buyer')
   );
 
-  if (!hasDemoBuyer) {
+  if (!buyerUser) {
     users.push({
       id: 'buyer-demo',
       name: 'Maria Dela Cruz',
@@ -85,12 +92,86 @@ export function initDatabase() {
       passwordHash: btoa('buyer123'),
       phone: '0918-765-4321',
       address: 'Poblacion 1, Mamburao, Occidental Mindoro',
-      role: 'user',
+      role: 'buyer',
       createdAt: new Date().toISOString()
     });
+  } else {
+    buyerUser.username = 'buyer';
+    buyerUser.role = buyerUser.role || 'buyer';
+    buyerUser.passwordHash = btoa('buyer123');
+  }
+
+  // Find or create demo farmer
+  let farmerUser = users.find(u => 
+    (u.email && u.email.toLowerCase() === 'farmer@anihan.ph') ||
+    (u.username && u.username.toLowerCase() === 'farmer')
+  );
+
+  if (!farmerUser) {
+    users.push({
+      id: 'farmer-demo',
+      name: 'Pedro Ramos',
+      email: 'farmer@anihan.ph',
+      username: 'farmer',
+      passwordHash: btoa('farmer123'),
+      phone: '0919-555-7890',
+      address: 'Naujan, Oriental Mindoro',
+      role: 'farmer',
+      createdAt: new Date().toISOString()
+    });
+  } else {
+    farmerUser.username = 'farmer';
+    farmerUser.role = 'farmer';
+    farmerUser.passwordHash = btoa('farmer123');
   }
 
   localStorage.setItem('anihan_users', JSON.stringify(users));
+
+  // Initialize farmer product submissions with sample data if empty
+  const existingFarmerProducts = localStorage.getItem('anihan_farmer_products');
+  let farmerProducts = existingFarmerProducts ? JSON.parse(existingFarmerProducts) : [];
+  if (farmerProducts.length === 0) {
+    farmerProducts = [
+      {
+        id: 'fp_sample_1',
+        farmerId: 'farmer-demo',
+        farmerName: 'Pedro Ramos',
+        farmerEmail: 'farmer@anihan.ph',
+        name: 'Sweet Purple Yam (Ube)',
+        category: 'Root Crops',
+        price: 90,
+        unit: 'kg',
+        stock: 45,
+        origin: 'Naujan, Oriental Mindoro',
+        tag: 'Farm fresh',
+        emoji: '🍠',
+        image: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=85',
+        description: 'Authentic freshly harvested Mindoro purple yam (halayang ube quality).',
+        status: 'pending',
+        submittedAt: new Date(Date.now() - 3600000 * 2).toISOString()
+      },
+      {
+        id: 'fp_sample_2',
+        farmerId: 'farmer-demo',
+        farmerName: 'Pedro Ramos',
+        farmerEmail: 'farmer@anihan.ph',
+        name: 'Native Calamansi',
+        category: 'Fruits',
+        price: 45,
+        unit: 'kg',
+        stock: 60,
+        origin: 'Victoria, Oriental Mindoro',
+        tag: 'Organic',
+        emoji: '🍋',
+        image: 'https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=700&q=85',
+        description: 'Juicy, aromatic native calamansi hand-picked this morning.',
+        status: 'approved',
+        submittedAt: new Date(Date.now() - 86400000).toISOString(),
+        approvedAt: new Date(Date.now() - 3600000 * 12).toISOString()
+      }
+    ];
+    localStorage.setItem('anihan_farmer_products', JSON.stringify(farmerProducts));
+  }
 }
 
 // ========================================
@@ -380,4 +461,96 @@ export function updateProductStock(productId, quantityDelta) {
  */
 export function getLowStockProducts(threshold = 10) {
   return getProducts().filter(p => p.stock < threshold);
+}
+
+// ========================================
+// FARMER PRODUCT SUBMISSIONS
+// ========================================
+
+/**
+ * Get all farmer product submissions
+ * @returns {Array} Array of farmer product submissions
+ */
+export function getFarmerProducts() {
+  const data = localStorage.getItem('anihan_farmer_products');
+  return data ? JSON.parse(data) : [];
+}
+
+/**
+ * Add a new farmer product submission (status: pending)
+ * @param {Object} product - Product details from farmer
+ * @returns {Object} The created submission
+ */
+export function addFarmerProduct(product) {
+  const products = getFarmerProducts();
+  const newProduct = {
+    ...product,
+    id: `fp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    status: 'pending',
+    submittedAt: new Date().toISOString()
+  };
+  products.push(newProduct);
+  localStorage.setItem('anihan_farmer_products', JSON.stringify(products));
+  return newProduct;
+}
+
+/**
+ * Get farmer product submissions by farmer ID
+ * @param {string} farmerId - Farmer user ID
+ * @returns {Array} Array of submissions for this farmer
+ */
+export function getFarmerProductsByUser(farmerId) {
+  return getFarmerProducts().filter(p => p.farmerId === farmerId);
+}
+
+/**
+ * Approve a farmer product submission and add to main catalog
+ * @param {string} farmerProductId - Farmer product submission ID
+ * @returns {Object|null} The new main catalog product, or null on failure
+ */
+export function approveFarmerProduct(farmerProductId) {
+  const farmerProducts = getFarmerProducts();
+  const index = farmerProducts.findIndex(p => p.id === farmerProductId);
+  if (index === -1) return null;
+
+  const fp = farmerProducts[index];
+  fp.status = 'approved';
+  fp.approvedAt = new Date().toISOString();
+  localStorage.setItem('anihan_farmer_products', JSON.stringify(farmerProducts));
+
+  // Add to main product catalog
+  const mainProduct = {
+    id: getNextProductId(),
+    name: fp.name,
+    category: fp.category,
+    price: fp.price,
+    unit: fp.unit,
+    stock: fp.stock,
+    farmer: fp.farmerName,
+    origin: fp.origin,
+    tag: fp.tag || 'Farm fresh',
+    emoji: fp.emoji || '🌿',
+    image: fp.image,
+    description: fp.description,
+    farmerProductId: fp.id
+  };
+  addProduct(mainProduct);
+
+  return mainProduct;
+}
+
+/**
+ * Reject a farmer product submission
+ * @param {string} farmerProductId - Farmer product submission ID
+ * @returns {boolean} True if rejected, false if not found
+ */
+export function rejectFarmerProduct(farmerProductId) {
+  const farmerProducts = getFarmerProducts();
+  const index = farmerProducts.findIndex(p => p.id === farmerProductId);
+  if (index === -1) return false;
+
+  farmerProducts[index].status = 'rejected';
+  farmerProducts[index].rejectedAt = new Date().toISOString();
+  localStorage.setItem('anihan_farmer_products', JSON.stringify(farmerProducts));
+  return true;
 }

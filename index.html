@@ -221,14 +221,17 @@
           </div>
           <div id="userInfo" class="hidden" style="display: flex; align-items: center; gap: 12px;">
             <span id="userName" style="font-size: 12px; color: #64746a;"></span>
+            <span id="userRoleBadge" class="role-badge" style="font-size: 9px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: #eaf0e6; color: var(--green);"></span>
             <button class="admin-switch" id="myProfileButton">My Profile</button>
             <button class="admin-switch" id="myOrdersButton">My Orders</button>
             <button class="admin-switch" id="logoutButton">Logout</button>
           </div>
+          <button class="admin-switch hidden" id="farmerDashBtn">🌾 Farmer Dashboard</button>
           <button class="admin-switch hidden" id="adminSwitch"><span>▦</span> Admin dashboard</button>
         </div>
       </header>
 
+      <!-- ============== BUYER VIEW ============== -->
       <main id="buyerView">
       <section class="hero">
         <div class="hero-copy">
@@ -277,9 +280,19 @@
         <footer><a class="brand footer-brand" href="#"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a><span>Rooted in community. Grown with care.</span><span>© 2026 Anihan Market</span></footer>
       </main>
 
+      <!-- ============== ADMIN VIEW ============== -->
       <main id="adminView" class="admin-view hidden">
-      <div class="admin-header"><div><span class="eyebrow">MARKETPLACE CONTROL CENTER</span><h1>Good afternoon, Admin <span>✳</span></h1><p>Here’s what’s happening across Anihan Market.</p></div><button class="back-to-shop" id="backToShop">← Back to marketplace</button></div>
-      <div class="admin-tabs"><button class="admin-tab active" data-panel="overview">Overview</button><button class="admin-tab" data-panel="products">Products</button><button class="admin-tab" data-panel="orders">Orders</button><button class="admin-tab" data-panel="farmers">Farmers</button></div>
+      <div class="admin-header"><div><span class="eyebrow">MARKETPLACE CONTROL CENTER</span><h1>Good afternoon, Admin <span>✳</span></h1><p>Here's what's happening across Anihan Market.</p></div><button class="back-to-shop" id="backToShop">← Back to marketplace</button></div>
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-panel="overview">Overview</button>
+        <button class="admin-tab" data-panel="products">Products</button>
+        <button class="admin-tab" data-panel="orders">Orders</button>
+        <button class="admin-tab" data-panel="pending">Pending Approvals</button>
+        <button class="admin-tab" data-panel="farmers">Farmers</button>
+        <button class="admin-tab" data-panel="users">Users</button>
+      </div>
+
+      <!-- Overview Panel -->
       <section id="adminOverview" class="admin-panel">
         <div class="stats-grid">
           <article class="stat-card"><span class="stat-label">Gross sales <span>↗</span></span><strong id="grossSales">₱18,450</strong><small class="positive">↑ 12.8% <span>vs. last week</span></small><div class="sparkline">▁▂▃▂▄▅▄▆▅▇</div></article>
@@ -293,15 +306,192 @@
         </div>
         <div class="admin-note"><span>ⓘ</span><div><strong>Demo dashboard</strong><p>Numbers and checkout are sample data for the front-end prototype. Connect a backend and payment provider before accepting real orders.</p></div></div>
       </section>
+
+      <!-- Products Panel -->
       <section id="adminProducts" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>Marketplace products</h3><p>Sample catalog currently visible to shoppers.</p></div><button class="primary-small" id="addProductButton">＋ Add product</button></div><div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Farmer</th><th>Availability</th><th>Actions</th></tr></thead><tbody id="productsTable"></tbody></table></div></div></section>
+
+      <!-- Orders Panel -->
       <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Sample order records for the prototype.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
-      <section id="adminFarmers" class="admin-panel hidden"><div class="farmer-admin-grid"><article class="panel-card farmer-admin-card"><div class="farmer-avatar">👨🏽‍🌾</div><h3>Juan Dela Cruz</h3><p>Calapan, Oriental Mindoro</p><span class="status approved">Verified farmer</span><div class="farmer-metrics"><span>12 products<strong>₱8,250 earned</strong></span><span>Rating<strong>★ 4.9 / 5</strong></span></div></article><article class="panel-card farmer-admin-card"><div class="farmer-avatar">👩🏽‍🌾</div><h3>Maria Santos</h3><p>Victoria, Oriental Mindoro</p><span class="status approved">Verified farmer</span><div class="farmer-metrics"><span>8 products<strong>₱5,780 earned</strong></span><span>Rating<strong>★ 4.8 / 5</strong></span></div></article><article class="panel-card farmer-admin-card"><div class="farmer-avatar">🧑🏽‍🌾</div><h3>Pedro Ramos</h3><p>Naujan, Oriental Mindoro</p><span class="status pending">Pending review</span><div class="farmer-metrics"><span>4 products<strong>₱2,575 earned</strong></span><span>Rating<strong>New farmer</strong></span></div></article></div></section>
+
+      <!-- Pending Approvals Panel -->
+      <section id="adminPending" class="admin-panel hidden">
+        <div class="panel-card">
+          <div class="panel-heading">
+            <div><h3>Pending Farmer Submissions</h3><p>Review and approve or reject product submissions from farmers.</p></div>
+            <span id="pendingCount" class="pending-counter"></span>
+          </div>
+          <div id="pendingEmptyState" class="empty-state" style="display:none;"><strong>No pending submissions</strong>All farmer products have been reviewed.</div>
+          <div class="table-wrap">
+            <table id="pendingTable">
+              <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Farmer</th><th>Submitted</th><th>Actions</th></tr></thead>
+              <tbody id="pendingProductsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Farmers Panel -->
+      <section id="adminFarmers" class="admin-panel hidden">
+        <div class="panel-card" style="margin-bottom: 20px;">
+          <div class="panel-heading"><div><h3>Registered Farmers</h3><p>Farmers who have joined the platform.</p></div></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Location</th><th>Products</th><th>Joined</th></tr></thead>
+            <tbody id="farmersListTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Panel -->
+      <section id="adminUsers" class="admin-panel hidden">
+        <div class="panel-card">
+          <div class="panel-heading"><div><h3>All registered users</h3><p>Manage users across the platform.</p></div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Address</th><th>Joined</th></tr></thead>
+              <tbody id="usersTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
         <footer><a class="brand footer-brand" href="#"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a><span>Admin workspace · Prototype</span><span>© 2026 Anihan Market</span></footer>
       </main>
+
+      <!-- ============== FARMER VIEW ============== -->
+      <main id="farmerView" class="admin-view hidden">
+        <div class="admin-header">
+          <div>
+            <span class="eyebrow">FARMER DASHBOARD</span>
+            <h1 id="farmerGreetingTitle">Welcome, Farmer <span>🌾</span></h1>
+            <p>Manage your products and track your submissions.</p>
+          </div>
+          <button class="back-to-shop" id="farmerBackToShop">← Browse Marketplace</button>
+        </div>
+        <div class="admin-tabs" id="farmerTabsBar">
+          <button class="admin-tab active" data-fpanel="fOverview">Overview</button>
+          <button class="admin-tab" data-fpanel="fMyProducts">My Products</button>
+          <button class="admin-tab" data-fpanel="fSubmit">Submit Product</button>
+        </div>
+
+        <!-- Farmer Overview -->
+        <section id="fOverview" class="admin-panel farmer-panel-section">
+          <div class="stats-grid">
+            <article class="stat-card"><span class="stat-label">Total Submitted</span><strong id="fStatTotal">0</strong></article>
+            <article class="stat-card"><span class="stat-label">Approved ✓</span><strong id="fStatApproved" style="color:#48804f;">0</strong></article>
+            <article class="stat-card"><span class="stat-label">Pending Review</span><strong id="fStatPending" style="color:#a6752f;">0</strong></article>
+            <article class="stat-card"><span class="stat-label">Rejected</span><strong id="fStatRejected" style="color:#b91c1c;">0</strong></article>
+          </div>
+          <div class="admin-note" style="margin-top: 20px;">
+            <span>💡</span>
+            <div>
+              <strong>How it works</strong>
+              <p>Submit your products for review. Once approved by an admin, your products will appear in the marketplace for buyers to purchase. You'll earn 90% of every sale!</p>
+            </div>
+          </div>
+          <div class="admin-content-grid" style="margin-top: 20px;">
+            <article class="panel-card">
+              <div class="panel-heading"><div><h3>Recent Submissions</h3><p>Your latest product submissions.</p></div></div>
+              <div class="table-wrap">
+                <table><thead><tr><th>Product</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody id="farmerRecentSubs"></tbody></table>
+              </div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-heading"><div><h3>Quick Actions</h3></div></div>
+              <div style="display: flex; flex-direction: column; gap: 12px; padding: 10px 0;">
+                <button class="checkout-button" id="fQuickSubmit" style="margin: 0;">Submit New Product <span>→</span></button>
+                <button class="back-to-shop" id="fQuickBrowse" style="width: 100%; text-align: center;">🛍 Browse Marketplace</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Farmer My Products -->
+        <section id="fMyProducts" class="admin-panel farmer-panel-section hidden">
+          <div class="panel-card">
+            <div class="panel-heading">
+              <div><h3>My Submitted Products</h3><p>Track the status of your product submissions.</p></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Submitted</th></tr></thead>
+                <tbody id="farmerProductsTable"></tbody>
+              </table>
+            </div>
+            <div id="farmerProductsEmpty" class="empty-state" style="display:none;"><strong>No products submitted yet</strong>Submit your first product to get started!</div>
+          </div>
+        </section>
+
+        <!-- Farmer Submit Product -->
+        <section id="fSubmit" class="admin-panel farmer-panel-section hidden">
+          <div class="panel-card">
+            <div class="panel-heading">
+              <div><h3>Submit New Product</h3><p>Fill in the details below. Your product will be reviewed by an admin before appearing in the marketplace.</p></div>
+            </div>
+            <form id="farmerSubmitForm" style="max-width: 600px;">
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Product Name *</label>
+                <input type="text" id="fSubName" required placeholder="e.g., Fresh Pechay" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Category *</label>
+                <select id="fSubCategory" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                  <option value="">Select category</option>
+                  <option value="Vegetables">Vegetables</option>
+                  <option value="Fruits">Fruits</option>
+                  <option value="Rice & Grains">Rice & Grains</option>
+                  <option value="Root Crops">Root Crops</option>
+                </select>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <div>
+                  <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Price (₱) *</label>
+                  <input type="number" id="fSubPrice" min="1" step="0.01" required placeholder="0.00" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                </div>
+                <div>
+                  <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Unit *</label>
+                  <input type="text" id="fSubUnit" required placeholder="e.g., kg, bunch, piece" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                </div>
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Available Stock *</label>
+                <input type="number" id="fSubStock" min="1" required placeholder="How many units available?" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Origin / Location *</label>
+                <input type="text" id="fSubOrigin" required placeholder="e.g., Mamburao, Occidental Mindoro" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Tag</label>
+                <input type="text" id="fSubTag" placeholder="e.g., Organic, Farm fresh, Seasonal" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Emoji (1-2 characters)</label>
+                <input type="text" id="fSubEmoji" maxlength="2" placeholder="🥬" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Image URL</label>
+                <input type="url" id="fSubImage" placeholder="https://... (optional)" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              </div>
+              <div style="margin-bottom: 20px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Description *</label>
+                <textarea id="fSubDescription" required rows="3" placeholder="Describe your product..." style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px; resize: vertical;"></textarea>
+              </div>
+              <button type="submit" class="checkout-button">Submit for Review <span>→</span></button>
+              <p style="text-align: center; font-size: 10px; color: #879188; margin-top: 12px;">Your product will be reviewed by an admin before it appears in the marketplace.</p>
+            </form>
+          </div>
+        </section>
+
+        <footer><a class="brand footer-brand" href="#"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a><span>Farmer workspace</span><span>© 2026 Anihan Market</span></footer>
+      </main>
+
     </section>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Cart Dialog -->
   <dialog id="cartDialog" class="modal">
     <div class="modal-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your basket</h2></div><button class="close-modal" data-close="cartDialog" aria-label="Close">×</button></div>
     <div id="cartItems" class="cart-items"></div><div class="cart-summary"><div><span>Subtotal</span><strong id="cartSubtotal">₱0</strong></div><div><span>Farmer earnings (90%)</span><strong id="cartFarmerShare">₱0</strong></div><div class="total-row"><span>Total</span><strong id="cartTotal">₱0</strong></div></div>
@@ -316,6 +506,7 @@
       <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;">
         <span>👨‍💼 <strong>Admin:</strong> <code>admin@anihan.ph</code> / <code>anihan2024admin</code> (or username: <code>admin</code>)</span>
         <span>👤 <strong>Buyer:</strong> <code>buyer@anihan.ph</code> / <code>buyer123</code></span>
+        <span>🧑‍🌾 <strong>Farmer:</strong> <code>farmer@anihan.ph</code> / <code>farmer123</code></span>
       </div>
     </div>
     <form id="userLoginForm">
@@ -342,6 +533,17 @@
     <div class="modal-head"><div><span class="eyebrow">JOIN US</span><h2>Create your account</h2></div><button class="close-modal" data-close="registerDialog" aria-label="Close">×</button></div>
     <form id="registerForm">
       <div style="margin-bottom: 12px;">
+        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">I want to register as</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <label class="role-option" id="roleBuyerOption" style="display: flex; align-items: center; gap: 8px; padding: 12px; border: 2px solid var(--green); border-radius: 10px; cursor: pointer; background: #eaf5ec; font-size: 12px; font-weight: 700; color: var(--green);">
+            <input type="radio" name="regRole" value="buyer" checked style="accent-color: var(--green);"> 🛒 Buyer
+          </label>
+          <label class="role-option" id="roleFarmerOption" style="display: flex; align-items: center; gap: 8px; padding: 12px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; background: white; font-size: 12px; font-weight: 700; color: #6f7c71;">
+            <input type="radio" name="regRole" value="farmer" style="accent-color: var(--green);"> 🧑‍🌾 Farmer
+          </label>
+        </div>
+      </div>
+      <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Full Name</label>
         <input type="text" id="regName" required placeholder="Juan Dela Cruz" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
       </div>
@@ -361,7 +563,7 @@
         <input type="tel" id="regPhone" required placeholder="0917-123-4567" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
       </div>
       <div style="margin-bottom: 20px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Delivery Address</label>
+        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Address / Location</label>
         <textarea id="regAddress" required rows="2" placeholder="Barangay, Municipality, Occidental Mindoro" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px; resize: vertical;"></textarea>
       </div>
       <button type="submit" class="checkout-button">Create Account <span>→</span></button>
@@ -419,7 +621,6 @@
       <div><span class="eyebrow">YOUR ACCOUNT</span><h2>My Profile</h2></div>
       <button class="close-modal" data-close="profileDialog" aria-label="Close">×</button>
     </div>
-    
     <!-- Account Statistics -->
     <div style="background: #f8f9f5; padding: 16px; border-radius: 12px; margin-bottom: 20px;">
       <div style="font-size: 10px; font-weight: 700; color: #879188; margin-bottom: 10px; letter-spacing: 1px;">ACCOUNT STATISTICS</div>
@@ -438,7 +639,6 @@
         </div>
       </div>
     </div>
-    
     <!-- Profile Information Form -->
     <form id="profileForm" style="margin-bottom: 20px;">
       <div style="font-size: 10px; font-weight: 700; color: #879188; margin-bottom: 12px; letter-spacing: 1px;">PROFILE INFORMATION</div>
@@ -456,7 +656,6 @@
       </div>
       <button type="submit" class="checkout-button">Save Changes <span>→</span></button>
     </form>
-    
     <!-- Change Password Form -->
     <div style="border-top: 1px solid #e5e8df; padding-top: 20px;">
       <form id="changePasswordForm">
@@ -514,7 +713,7 @@
     </div>
   </dialog>
 
-  <!-- Add Product Dialog -->
+  <!-- Add Product Dialog (Admin) -->
   <dialog id="addProductDialog" class="modal">
     <div class="modal-head">
       <div><span class="eyebrow">ADD NEW ITEM</span><h2>Add Product</h2></div>

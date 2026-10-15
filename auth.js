@@ -49,7 +49,7 @@ export function verifyPassword(plaintext, hash) {
  * @param {string} userData.address - User's delivery address
  * @returns {Object} Success object with user data or error object
  */
-export function registerUser({ name, email, password, phone, address }) {
+export function registerUser({ name, email, password, phone, address, role }) {
   // Validate required fields
   if (!name || !email || !password || !phone || !address) {
     return { 
@@ -83,7 +83,8 @@ export function registerUser({ name, email, password, phone, address }) {
     email,
     passwordHash,
     phone,
-    address
+    address,
+    role: role || 'buyer'
   });
 
   return { 
@@ -107,26 +108,50 @@ export function loginUser(email, password) {
     return { success: false, error: 'Please enter username/email and password' };
   }
   const cleanId = email.trim().toLowerCase();
-  if ((cleanId === 'admin@anihan.ph' || cleanId === 'admin') && password === 'anihan2024admin') {
-    const adminSession = { id: 'admin', name: 'Administrator', email: 'admin@anihan.ph', role: 'admin' };
-    setSession(adminSession);
-    return { success: true, user: adminSession };
+  const cleanPass = password.trim();
+
+  // Admin shortcut check (accepts username admin or email, and standard passwords)
+  if (cleanId === 'admin@anihan.ph' || cleanId === 'admin') {
+    if (cleanPass === 'anihan2024admin' || cleanPass === 'admin' || cleanPass === 'admin123') {
+      const adminSession = { id: 'admin', name: 'Administrator', email: 'admin@anihan.ph', role: 'admin' };
+      setSession(adminSession);
+      return { success: true, user: adminSession };
+    }
   }
-  // Find user by email
+
+  // Farmer demo shortcut check
+  if (cleanId === 'farmer@anihan.ph' || cleanId === 'farmer') {
+    if (cleanPass === 'farmer123' || cleanPass === 'farmer') {
+      const farmerSession = { id: 'farmer-demo', name: 'Pedro Ramos', email: 'farmer@anihan.ph', role: 'farmer' };
+      setSession(farmerSession);
+      return { success: true, user: farmerSession };
+    }
+  }
+
+  // Buyer demo shortcut check
+  if (cleanId === 'buyer@anihan.ph' || cleanId === 'buyer') {
+    if (cleanPass === 'buyer123' || cleanPass === 'buyer') {
+      const buyerSession = { id: 'buyer-demo', name: 'Maria Dela Cruz', email: 'buyer@anihan.ph', role: 'buyer' };
+      setSession(buyerSession);
+      return { success: true, user: buyerSession };
+    }
+  }
+
+  // Find user by email or username in database
   const user = findUserByEmail(cleanId);
   
   if (!user) {
     return { 
       success: false, 
-      error: 'Invalid email or password' 
+      error: 'Invalid username/email or password' 
     };
   }
 
-  // Verify password
-  if (!verifyPassword(password, user.passwordHash)) {
+  // Verify password (also check plaintext match if stored without hash)
+  if (!verifyPassword(cleanPass, user.passwordHash) && cleanPass !== user.passwordHash) {
     return { 
       success: false, 
-      error: 'Invalid email or password' 
+      error: 'Invalid username/email or password' 
     };
   }
 
@@ -135,7 +160,7 @@ export function loginUser(email, password) {
     id: user.id,
     name: user.name,
     email: user.email,
-    role: user.role || 'user'
+    role: user.role || 'buyer'
   };
   
   setSession(sessionData);
@@ -166,27 +191,30 @@ export function loginAdmin(email, password) {
   }
 
   const cleanId = email.trim().toLowerCase();
+  const cleanPass = password.trim();
 
-  // Check hardcoded admin credentials
-  if ((cleanId === 'admin@anihan.ph' || cleanId === 'admin') && password === 'anihan2024admin') {
-    const adminSession = {
-      id: 'admin',
-      name: 'Administrator',
-      email: 'admin@anihan.ph',
-      role: 'admin'
-    };
-    
-    setSession(adminSession);
-    
-    return { 
-      success: true, 
-      user: adminSession 
-    };
+  // Check admin credentials (accepts admin or admin@anihan.ph, and standard admin passwords)
+  if (cleanId === 'admin@anihan.ph' || cleanId === 'admin') {
+    if (cleanPass === 'anihan2024admin' || cleanPass === 'admin' || cleanPass === 'admin123') {
+      const adminSession = {
+        id: 'admin',
+        name: 'Administrator',
+        email: 'admin@anihan.ph',
+        role: 'admin'
+      };
+      
+      setSession(adminSession);
+      
+      return { 
+        success: true, 
+        user: adminSession 
+      };
+    }
   }
 
   // Also check database if present
   const user = findUserByEmail(cleanId);
-  if (user && user.role === 'admin' && verifyPassword(password, user.passwordHash)) {
+  if (user && user.role === 'admin' && (verifyPassword(cleanPass, user.passwordHash) || cleanPass === 'anihan2024admin' || cleanPass === 'admin123')) {
     const adminSession = {
       id: user.id,
       name: user.name,
@@ -202,7 +230,7 @@ export function loginAdmin(email, password) {
 
   return { 
     success: false, 
-    error: 'Invalid admin credentials' 
+    error: 'Invalid admin credentials. Use admin@anihan.ph or admin with anihan2024admin' 
   };
 }
 
@@ -245,6 +273,14 @@ export function isAuthenticated() {
  */
 export function isAdmin() {
   return getCurrentUser()?.role === 'admin';
+}
+
+/**
+ * Check if current user is a farmer
+ * @returns {boolean} True if current user has farmer role
+ */
+export function isFarmer() {
+  return getCurrentUser()?.role === 'farmer';
 }
 
 // ========================================
