@@ -160,6 +160,19 @@ function updateAuthUI() {
       }
     }
     
+    // Update Buyer Dashboard hero personalized elements
+    const buyerGreeting = document.getElementById("buyerGreetingName");
+    if (buyerGreeting) buyerGreeting.textContent = user.name ? user.name.split(' ')[0] : 'Shopper';
+    const buyerLocation = document.getElementById("buyerDeliveryLocation");
+    if (buyerLocation && user.address) {
+      buyerLocation.textContent = user.address;
+    }
+    const userOrders = getUserOrders(user.id);
+    const buyerOrdersChip = document.getElementById("buyerActiveOrdersChip");
+    if (buyerOrdersChip) {
+      buyerOrdersChip.textContent = `${userOrders.length} Order${userOrders.length !== 1 ? 's' : ''} Recorded`;
+    }
+    
     // Show/hide buttons based on role
     if (user.role === 'admin') {
       adminSwitch?.classList.remove("hidden");
@@ -596,30 +609,97 @@ document.getElementById("switchToLogin")?.addEventListener("click", () => {
 // PRODUCT DISPLAY
 // ========================================
 
+// ========================================
+// PRODUCT DISPLAY & MARKETPLACE CONTROLS
+// ========================================
+
+let currentMarketSort = "featured";
+
 function renderProducts(){
   products = getProducts(); // Refresh from database
-  const filtered=products.filter(p=>(selectedCategory==="All"||p.category===selectedCategory)&&`${p.name} ${p.category} ${p.farmer} ${p.origin}`.toLowerCase().includes(searchText.toLowerCase()));
-  document.getElementById("resultsLabel").textContent=searchText?`${filtered.length} result${filtered.length===1?"":"s"} found`:selectedCategory==="All"?"Fresh picks for you":selectedCategory;
-  grid.innerHTML=filtered.length?filtered.map(p=>{
+
+  // Update category counters
+  const allProds = products;
+  if (document.getElementById("catCountAll")) document.getElementById("catCountAll").textContent = allProds.length;
+  if (document.getElementById("catCountVeg")) document.getElementById("catCountVeg").textContent = allProds.filter(p => p.category === "Vegetables").length;
+  if (document.getElementById("catCountFruit")) document.getElementById("catCountFruit").textContent = allProds.filter(p => p.category === "Fruits").length;
+  if (document.getElementById("catCountRice")) document.getElementById("catCountRice").textContent = allProds.filter(p => p.category === "Rice & Grains").length;
+  if (document.getElementById("catCountRoot")) document.getElementById("catCountRoot").textContent = allProds.filter(p => p.category === "Root Crops").length;
+
+  let filtered = products.filter(p => 
+    (selectedCategory === "All" || p.category === selectedCategory) &&
+    `${p.name} ${p.category} ${p.farmer} ${p.origin}`.toLowerCase().includes(searchText.toLowerCase())
+  );
+
+  // Sorting
+  if (currentMarketSort === "price-asc") {
+    filtered.sort((a, b) => a.price - b.price);
+  } else if (currentMarketSort === "price-desc") {
+    filtered.sort((a, b) => b.price - a.price);
+  } else if (currentMarketSort === "stock-desc") {
+    filtered.sort((a, b) => b.stock - a.stock);
+  } else if (currentMarketSort === "name-asc") {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  const resultsLabel = document.getElementById("resultsLabel");
+  if (resultsLabel) {
+    resultsLabel.textContent = searchText
+      ? `${filtered.length} harvest${filtered.length === 1 ? '' : 's'} matching "${searchText}"`
+      : selectedCategory === "All" 
+      ? `Showing all ${filtered.length} fresh farm harvests` 
+      : `${selectedCategory} (${filtered.length} available)`;
+  }
+
+  // Show/hide search clear button
+  const clearBtn = document.getElementById("searchClearBtn");
+  if (clearBtn) {
+    clearBtn.style.display = searchText ? "grid" : "none";
+  }
+
+  grid.innerHTML = filtered.length ? filtered.map(p => {
     const isOutOfStock = p.stock === 0;
     const isLowStock = p.stock < 10 && p.stock > 0;
     const stockBadge = isOutOfStock 
-      ? '<span class="stock-badge out-of-stock">Out of Stock</span>' 
+      ? '<span class="stock-badge out-of-stock">✕ Out of Stock</span>' 
       : isLowStock 
-      ? `<span class="stock-badge low-stock">Only ${p.stock} left!</span>` 
-      : '';
-    const addButtonDisabled = isOutOfStock ? 'disabled style="opacity:0.5;cursor:not-allowed"' : '';
+      ? `<span class="stock-badge low-stock">⚡ Only ${p.stock} left!</span>` 
+      : `<span class="stock-badge in-stock">● In stock (${p.stock} ${p.unit})</span>`;
     
-    return `<article class="product-card"><div class="product-photo"><img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.parentElement.style.background='#e8eee3';this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;display:grid;place-items:center;height:100%;font-size:55px&quot;>${p.emoji || '🌾'}</span>')"><span class="product-tag">${p.tag}</span></div><div class="product-body"><div class="product-farmer"><span>♧</span> ${p.farmer}</div><h3 class="product-name">${p.name}</h3><div class="product-origin">⌖ ${p.origin}</div>${stockBadge}<div class="product-bottom"><div class="product-price">${peso(p.price)} <small>/ ${p.unit}</small></div><button class="add-button" aria-label="Add ${p.name} to basket" data-add="${p.id}" ${addButtonDisabled}>+</button></div></div></article>`;
-  }).join(""):`<div class="empty-state"><strong>No produce found just yet.</strong>Try another search or category.</div>`;
-  grid.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{
+    const addButtonDisabled = isOutOfStock ? 'disabled style="opacity:0.5;cursor:not-allowed"' : '';
+    const inCartQty = cart[p.id] || 0;
+    const buttonText = inCartQty > 0 ? `✓ ${inCartQty} in basket` : '+ Add to basket';
+    const inCartClass = inCartQty > 0 ? 'in-cart' : '';
+    
+    return `<article class="product-card">
+      <div class="product-photo">
+        <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80'">
+        <span class="product-tag">${p.tag}</span>
+      </div>
+      <div class="product-body">
+        <div class="product-farmer"><span>🧑‍🌾</span> ${p.farmer}</div>
+        <h3 class="product-name">${p.name}</h3>
+        <div class="product-origin">📍 ${p.origin}</div>
+        <div style="margin: 6px 0;">${stockBadge}</div>
+        <div class="product-bottom">
+          <div class="product-price">${peso(p.price)} <small>/ ${p.unit}</small></div>
+          <button class="add-button ${inCartClass}" aria-label="Add ${p.name} to basket" data-add="${p.id}" ${addButtonDisabled}>
+            ${buttonText}
+          </button>
+        </div>
+      </div>
+    </article>`;
+  }).join("") : `<div class="empty-state"><strong>No produce found matching your search.</strong>Try checking your spelling or selecting another category.</div>`;
+
+  grid.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
     if (b.disabled) return;
     if (!isAuthenticated()) {
       notify("Please login to add items to cart");
-      document.getElementById("loginDialog").showModal();
+      document.getElementById("loginDialog")?.showModal();
       return;
     }
     addToCart(Number(b.dataset.add));
+    renderProducts();
   }));
 }
 
@@ -645,7 +725,11 @@ function addToCart(id){
 }
 
 function updateCartCount(){
-  document.getElementById("cartCount").textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+  const count = Object.values(cart).reduce((a,b)=>a+b,0);
+  const cartBadge = document.getElementById("cartCount");
+  if (cartBadge) cartBadge.textContent = count;
+  const topbarBadge = document.getElementById("topbarCartCount");
+  if (topbarBadge) topbarBadge.textContent = count;
 }
 
 function renderCart(){
@@ -669,6 +753,7 @@ function renderCart(){
     if(cart[id]<=0)delete cart[id];
     updateCartCount();
     renderCart();
+    renderProducts();
   }));
   const subtotal=items.reduce((sum,{product:p,q})=>sum+p.price*q,0);
   document.getElementById("cartSubtotal").textContent=peso(subtotal);
@@ -676,22 +761,74 @@ function renderCart(){
   document.getElementById("cartFarmerShare").textContent=peso(subtotal*.9);
 }
 
-document.getElementById("searchInput").addEventListener("input",e=>{searchText=e.target.value;renderProducts()});
+// Search input listener
+document.getElementById("searchInput")?.addEventListener("input", e => {
+  searchText = e.target.value;
+  renderProducts();
+});
 
-document.querySelectorAll(".category").forEach(b=>b.addEventListener("click",()=>{
-  selectedCategory=b.dataset.category;
-  document.querySelectorAll(".category").forEach(x=>x.classList.toggle("active",x===b));
+// Search clear button
+document.getElementById("searchClearBtn")?.addEventListener("click", () => {
+  const input = document.getElementById("searchInput");
+  if (input) input.value = "";
+  searchText = "";
+  renderProducts();
+});
+
+// Sorting listener
+document.getElementById("marketSortSelect")?.addEventListener("change", e => {
+  currentMarketSort = e.target.value;
+  renderProducts();
+});
+
+// Category tabs
+document.querySelectorAll(".category").forEach(b => b.addEventListener("click", () => {
+  selectedCategory = b.dataset.category;
+  document.querySelectorAll(".category").forEach(x => x.classList.toggle("active", x === b));
   renderProducts();
 }));
 
-document.getElementById("cartButton").addEventListener("click",()=>{
+// Quick Spotlight Deal button
+document.getElementById("spotlightAddBtn")?.addEventListener("click", () => {
+  if (!isAuthenticated()) {
+    notify("Please login to add items to cart");
+    document.getElementById("loginDialog")?.showModal();
+    return;
+  }
+  addToCart(2); // Carabao Mangoes
+  renderProducts();
+});
+
+// Quick orders chip in buyer hero
+document.getElementById("buyerOrdersChip")?.addEventListener("click", () => {
+  if (!isAuthenticated()) {
+    document.getElementById("loginDialog")?.showModal();
+    return;
+  }
+  renderOrderHistory();
+  document.getElementById("orderHistoryDialog")?.showModal();
+});
+
+// Topbar Cart Button listener
+document.getElementById("topbarCartBtn")?.addEventListener("click", () => {
   if (!isAuthenticated()) {
     notify("Please login to view cart");
-    document.getElementById("loginDialog").showModal();
+    document.getElementById("loginDialog")?.showModal();
     return;
   }
   renderCart();
-  document.getElementById("cartDialog").showModal();
+  document.getElementById("cartDialog")?.showModal();
+});
+
+// In-section cart button listener
+document.getElementById("cartButton")?.addEventListener("click", () => {
+  if (!isAuthenticated()) {
+    notify("Please login to view cart");
+    document.getElementById("loginDialog")?.showModal();
+    return;
+  }
+  renderCart();
+  document.getElementById("cartDialog")?.showModal();
 });
 
 document.getElementById("checkoutButton").addEventListener("click",()=>{

@@ -5,29 +5,26 @@
 // INITIAL PRODUCT CATALOG (20 products)
 // ========================================
 const INITIAL_PRODUCTS = [
-  // Existing 8 products
-  {id:1, name:"Fresh Pechay", category:"Vegetables", price:35, unit:"bunch", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Freshly picked", emoji:"🥬", image:"https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=700&q=85", stock:45, description:"Crisp and fresh from our partner farms"},
-  {id:2, name:"Sweet Carabao Mangoes", category:"Fruits", price:120, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Seasonal favorite", emoji:"🥭", image:"https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=700&q=85", stock:67, description:"Premium quality carabao mangoes, naturally sweet"},
-  {id:3, name:"Organic Tomatoes", category:"Vegetables", price:65, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Farm fresh", emoji:"🍅", image:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=700&q=85", stock:82, description:"Vine-ripened organic tomatoes"},
-  {id:4, name:"Brown Rice", category:"Rice & Grains", price:58, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Locally milled", emoji:"🌾", image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85", stock:120, description:"Nutritious locally milled brown rice"},
-  {id:5, name:"Sweet Lakatan Banana", category:"Fruits", price:75, unit:"saba bundle", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Naturally sweet", emoji:"🍌", image:"https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=700&q=85", stock:38, description:"Fresh lakatan bananas, perfect for snacking"},
-  {id:6, name:"Fresh Eggplant", category:"Vegetables", price:48, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Harvest today", emoji:"🍆", image:"https://images.unsplash.com/photo-1659261200845-bf9b2d70a6b0?auto=format&fit=crop&w=700&q=85", stock:54, description:"Freshly harvested eggplant from local farms"},
-  {id:7, name:"Red Onions", category:"Vegetables", price:95, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Kitchen essential", emoji:"🧅", image:"https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=700&q=85", stock:73, description:"Premium red onions for your kitchen needs"},
-  {id:8, name:"Fresh Pineapple", category:"Fruits", price:85, unit:"piece", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Sweet & juicy", emoji:"🍍", image:"https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=700&q=85", stock:42, description:"Sweet and juicy pineapples harvested at peak ripeness"},
-  
-  // New 12 products (Vegetables: 3, Fruits: 3, Rice & Grains: 3, Root Crops: 3)
-  {id:9, name:"Sitaw String Beans", category:"Vegetables", price:52, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Farm fresh", emoji:"🫘", image:"https://images.unsplash.com/photo-1626436358362-cbfebde91c64?auto=format&fit=crop&w=700&q=85", stock:61, description:"Fresh string beans perfect for Filipino dishes"},
-  {id:10, name:"Kangkong Water Spinach", category:"Vegetables", price:30, unit:"bunch", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Organic", emoji:"🥬", image:"https://images.unsplash.com/photo-1515023115689-589c33041d3c?auto=format&fit=crop&w=700&q=85", stock:47, description:"Organic water spinach, rich in nutrients"},
-  {id:11, name:"Ampalaya Bitter Gourd", category:"Vegetables", price:55, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Harvest today", emoji:"🥒", image:"https://images.unsplash.com/photo-1631706128229-e59d6c9e6c68?auto=format&fit=crop&w=700&q=85", stock:39, description:"Fresh bitter gourd, known for health benefits"},
-  {id:12, name:"Fresh Papaya", category:"Fruits", price:68, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Ripe & ready", emoji:"🍈", image:"https://images.unsplash.com/photo-1526318472351-c75fcf070305?auto=format&fit=crop&w=700&q=85", stock:55, description:"Ripe papayas perfect for breakfast"},
-  {id:13, name:"Sweet Watermelon", category:"Fruits", price:45, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Summer treat", emoji:"🍉", image:"https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?auto=format&fit=crop&w=700&q=85", stock:78, description:"Refreshing watermelon for hot summer days"},
-  {id:14, name:"Fresh Calamansi", category:"Fruits", price:80, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Citrus burst", emoji:"🍋", image:"https://images.unsplash.com/photo-1621264448270-9ef00e88a935?auto=format&fit=crop&w=700&q=85", stock:91, description:"Fresh calamansi for cooking and drinks"},
-  {id:15, name:"White Rice Sinandomeng", category:"Rice & Grains", price:52, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Premium quality", emoji:"🍚", image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85", stock:135, description:"Premium sinandomeng white rice"},
-  {id:16, name:"Palay Unmilled Rice", category:"Rice & Grains", price:42, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Direct from farm", emoji:"🌾", image:"https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=700&q=85", stock:158, description:"Unmilled palay rice direct from the fields"},
-  {id:17, name:"White Corn", category:"Rice & Grains", price:48, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Fresh harvest", emoji:"🌽", image:"https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=700&q=85", stock:89, description:"Fresh white corn kernels"},
-  {id:18, name:"Kamote Sweet Potato", category:"Root Crops", price:45, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Naturally sweet", emoji:"🍠", image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85", stock:102, description:"Sweet and nutritious kamote"},
-  {id:19, name:"Gabi Taro", category:"Root Crops", price:58, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Farm fresh", emoji:"🥔", image:"https://images.unsplash.com/photo-1587049332358-d3c7e40f1b95?auto=format&fit=crop&w=700&q=85", stock:67, description:"Fresh taro root for traditional Filipino dishes"},
-  {id:20, name:"Ube Purple Yam", category:"Root Crops", price:95, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Premium quality", emoji:"🍠", image:"https://images.unsplash.com/photo-1604329760661-e71dc83f8f26?auto=format&fit=crop&w=700&q=85", stock:44, description:"Premium ube for desserts and delicacies"}
+  {id:1, name:"Fresh Pechay", category:"Vegetables", price:35, unit:"bunch", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Freshly picked", emoji:"🥬", image:"https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85", stock:45, description:"Crisp and fresh morning harvest from local fields"},
+  {id:2, name:"Sweet Carabao Mangoes", category:"Fruits", price:120, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Seasonal favorite", emoji:"🥭", image:"https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=700&q=85", stock:67, description:"World-famous Mindoro carabao mangoes, naturally golden and sweet"},
+  {id:3, name:"Organic Tomatoes", category:"Vegetables", price:65, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Farm fresh", emoji:"🍅", image:"https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=700&q=85", stock:82, description:"Vine-ripened organic red tomatoes"},
+  {id:4, name:"Brown Rice", category:"Rice & Grains", price:58, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Locally milled", emoji:"🌾", image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85", stock:120, description:"Nutritious locally milled Mindoro brown rice"},
+  {id:5, name:"Sweet Lakatan Banana", category:"Fruits", price:75, unit:"saba bundle", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Naturally sweet", emoji:"🍌", image:"https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=700&q=85", stock:38, description:"Fresh naturally ripened lakatan bananas"},
+  {id:6, name:"Fresh Eggplant", category:"Vegetables", price:48, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Harvest today", emoji:"🍆", image:"https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=700&q=85", stock:54, description:"Freshly harvested glossy purple eggplants"},
+  {id:7, name:"Red Onions", category:"Vegetables", price:95, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Kitchen essential", emoji:"🧅", image:"https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=700&q=85", stock:73, description:"Pungent, dry, and aromatic red onions"},
+  {id:8, name:"Fresh Pineapple", category:"Fruits", price:85, unit:"piece", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Sweet & juicy", emoji:"🍍", image:"https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=700&q=85", stock:42, description:"Sweet and juicy Mindoro pineapples"},
+  {id:9, name:"Sitaw String Beans", category:"Vegetables", price:52, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Farm fresh", emoji:"🫘", image:"https://images.unsplash.com/photo-1597362925123-77861d3fbac7?auto=format&fit=crop&w=700&q=85", stock:61, description:"Long and crisp yardlong beans, picked at dawn"},
+  {id:10, name:"Kangkong Water Spinach", category:"Vegetables", price:30, unit:"bunch", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Organic", emoji:"🥬", image:"https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=700&q=85", stock:47, description:"Tender and leafy organic river water spinach"},
+  {id:11, name:"Ampalaya Bitter Gourd", category:"Vegetables", price:55, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Harvest today", emoji:"🥒", image:"https://images.unsplash.com/photo-1563865436874-9aef32095fad?auto=format&fit=crop&w=700&q=85", stock:39, description:"Fresh, textured bitter melon packed with natural vitamins"},
+  {id:12, name:"Fresh Papaya", category:"Fruits", price:68, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Ripe & ready", emoji:"🍈", image:"https://images.unsplash.com/photo-1517282009859-f000ec3b26fe?auto=format&fit=crop&w=700&q=85", stock:55, description:"Sweet orange-fleshed papayas, ripe and ready to eat"},
+  {id:13, name:"Sweet Watermelon", category:"Fruits", price:45, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Summer treat", emoji:"🍉", image:"https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?auto=format&fit=crop&w=700&q=85", stock:78, description:"Juicy, thirst-quenching seedless watermelon"},
+  {id:14, name:"Fresh Calamansi", category:"Fruits", price:80, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Citrus burst", emoji:"🍋", image:"https://images.unsplash.com/photo-1534947547076-2f08a1835928?auto=format&fit=crop&w=700&q=85", stock:91, description:"Aromatic native green calamansi packed with vitamin C"},
+  {id:15, name:"White Rice Sinandomeng", category:"Rice & Grains", price:52, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Premium quality", emoji:"🍚", image:"https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=700&q=85", stock:135, description:"Fluffy, fragrant Mindoro sinandomeng white rice"},
+  {id:16, name:"Palay Unmilled Rice", category:"Rice & Grains", price:42, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Direct from farm", emoji:"🌾", image:"https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=700&q=85", stock:158, description:"Freshly harvested golden palay direct from the paddies"},
+  {id:17, name:"White Corn", category:"Rice & Grains", price:48, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Fresh harvest", emoji:"🌽", image:"https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=700&q=85", stock:89, description:"Sweet tender white corn cobs, freshly picked"},
+  {id:18, name:"Kamote Sweet Potato", category:"Root Crops", price:45, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Naturally sweet", emoji:"🍠", image:"https://images.unsplash.com/photo-1596097635121-14b63b7a0c19?auto=format&fit=crop&w=700&q=85", stock:102, description:"Nutritious, naturally sweet orange/purple sweet potatoes"},
+  {id:19, name:"Gabi Taro", category:"Root Crops", price:58, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Farm fresh", emoji:"🥔", image:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=700&q=85", stock:67, description:"Fresh taro root corms for classic Sinigang and Laing"},
+  {id:20, name:"Ube Purple Yam", category:"Root Crops", price:95, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Premium quality", emoji:"🍠", image:"https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=85", stock:44, description:"Authentic freshly harvested Mindoro purple yam"}
 ];
 
 // ========================================
@@ -36,11 +33,45 @@ const INITIAL_PRODUCTS = [
 
 /**
  * Initialize database with default product catalog if not already present
- * Creates anihan_products in localStorage on first run
+ * Creates anihan_products in localStorage on first run and migrates bad photos
  */
 export function initDatabase() {
-  if (!localStorage.getItem('anihan_products')) {
+  const existingProductsData = localStorage.getItem('anihan_products');
+  if (!existingProductsData) {
     localStorage.setItem('anihan_products', JSON.stringify(INITIAL_PRODUCTS));
+  } else {
+    // Migration: automatically replace any old stock/crypto/3D clip-art images with authentic photos
+    try {
+      const stored = JSON.parse(existingProductsData);
+      let updated = false;
+      stored.forEach(item => {
+        const canonical = INITIAL_PRODUCTS.find(p => p.id === item.id);
+        if (canonical) {
+          // Check if image is missing, is the old crypto chart, girl with watermelon, 3D render, or rice duplicate
+          const img = item.image || '';
+          if (
+            !img ||
+            img.includes('photo-1621264448270') || // old crypto chart for calamansi
+            img.includes('photo-1515023115689') || // girl eating watermelon for kangkong
+            img.includes('photo-1659261200845') || // 3D eggplant
+            img.includes('photo-1626436358362') || // 3D sitaw
+            img.includes('photo-1631706128229') || // 3D ampalaya
+            img.includes('photo-1587049332358') || // 3D gabi
+            img.includes('photo-1604329760661') || // cooked ube
+            (item.name.toLowerCase().includes('kamote') && img.includes('photo-1586201375761')) // rice used for kamote
+          ) {
+            item.image = canonical.image;
+            item.description = canonical.description;
+            updated = true;
+          }
+        }
+      });
+      if (updated) {
+        localStorage.setItem('anihan_products', JSON.stringify(stored));
+      }
+    } catch (e) {
+      console.warn("Could not migrate products:", e);
+    }
   }
   // Initialize empty arrays for orders and users if they don't exist
   if (!localStorage.getItem('anihan_orders')) {
