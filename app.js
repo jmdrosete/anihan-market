@@ -7,6 +7,9 @@ import {
   getUserOrders, 
   addProduct, 
   updateProduct, 
+  archiveProduct,
+  restoreProduct,
+  getArchivedProducts,
   deleteProduct, 
   updateOrderStatus, 
   updateProductStock, 
@@ -176,12 +179,64 @@ function updateAuthUI() {
   }
 }
 
-// User Login
+// Switch between User Login and Admin Login tabs inside loginDialog
+function setLoginTab(tab) {
+  const userTabBtn = document.getElementById("tabBtnUserLogin");
+  const adminTabBtn = document.getElementById("tabBtnAdminLogin");
+  const userContainer = document.getElementById("userLoginContainer");
+  const adminContainer = document.getElementById("adminLoginContainer");
+  const title = document.getElementById("loginModalTitle");
+  const eyebrow = document.getElementById("loginEyebrow");
+
+  if (tab === 'admin') {
+    userTabBtn?.classList.remove("active");
+    adminTabBtn?.classList.add("active");
+    if (userContainer) userContainer.style.display = "none";
+    if (adminContainer) adminContainer.style.display = "block";
+    if (title) title.textContent = "Admin Control Portal";
+    if (eyebrow) eyebrow.textContent = "ADMINISTRATIVE ACCESS";
+    document.getElementById("adminModalEmail")?.focus();
+  } else {
+    adminTabBtn?.classList.remove("active");
+    userTabBtn?.classList.add("active");
+    if (adminContainer) adminContainer.style.display = "none";
+    if (userContainer) userContainer.style.display = "block";
+    if (title) title.textContent = "Login to your account";
+    if (eyebrow) eyebrow.textContent = "CUSTOMER & FARMER ACCESS";
+    document.getElementById("loginEmail")?.focus();
+  }
+}
+
+document.getElementById("tabBtnUserLogin")?.addEventListener("click", () => setLoginTab('user'));
+document.getElementById("tabBtnAdminLogin")?.addEventListener("click", () => setLoginTab('admin'));
+document.getElementById("switchToAdminPortal")?.addEventListener("click", () => setLoginTab('admin'));
+document.getElementById("switchToUserLogin")?.addEventListener("click", () => setLoginTab('user'));
+
+// Dedicated Admin Portal buttons
+document.getElementById("landingAdminBtn")?.addEventListener("click", () => {
+  setLoginTab('admin');
+  document.getElementById("loginDialog")?.showModal();
+});
+document.getElementById("topbarAdminBtn")?.addEventListener("click", () => {
+  setLoginTab('admin');
+  document.getElementById("loginDialog")?.showModal();
+});
+
+// User Login (Buyer / Farmer only - Separated from Admin)
 document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  const email = document.getElementById("loginEmail").value;
-  const password = document.getElementById("loginPassword").value;
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value.trim();
   
+  // Guard against admin logging in via customer portal per separation request
+  if (email.toLowerCase() === 'admin@anihan.ph' || email.toLowerCase() === 'admin') {
+    notify("This is the User portal. Please click 'Admin Portal' to log in as Administrator.");
+    setLoginTab('admin');
+    const adminEmailInput = document.getElementById("adminModalEmail");
+    if (adminEmailInput) adminEmailInput.value = email;
+    return;
+  }
+
   const result = loginUser(email, password);
   if (result.success) {
     document.getElementById("loginDialog").close();
@@ -191,13 +246,49 @@ document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
     document.getElementById("userLoginForm").reset();
 
     // Route directly based on role
-    if (result.user.role === 'admin') {
-      showView('admin');
-    } else if (result.user.role === 'farmer') {
+    if (result.user.role === 'farmer') {
       showView('farmer');
     } else {
       showView('buyer');
     }
+  } else {
+    notify(result.error);
+  }
+});
+
+// Admin Modal Login Form (Dedicated Admin Portal)
+document.getElementById("adminModalLoginForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = document.getElementById("adminModalEmail").value.trim();
+  const password = document.getElementById("adminModalPassword").value.trim();
+  
+  const result = loginAdmin(email, password);
+  if (result.success) {
+    document.getElementById("loginDialog").close();
+    notify("Admin access granted. Welcome to Control Center!");
+    updateAuthUI();
+    updatePageView();
+    showView('admin');
+    document.getElementById("adminModalLoginForm").reset();
+  } else {
+    notify(result.error);
+  }
+});
+
+// Legacy Admin Login Dialog
+document.getElementById("adminLoginForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value.trim();
+  
+  const result = loginAdmin(email, password);
+  if (result.success) {
+    document.getElementById("adminLoginDialog")?.close();
+    notify("Admin access granted");
+    updateAuthUI();
+    updatePageView();
+    showView('admin');
+    document.getElementById("adminLoginForm").reset();
   } else {
     notify(result.error);
   }
@@ -219,26 +310,8 @@ document.getElementById("registerForm")?.addEventListener("submit", (e) => {
     const roleLabel = role === 'farmer' ? 'Farmer' : 'Buyer';
     notify(`Account created successfully as ${roleLabel}! Please login.`);
     document.getElementById("registerForm").reset();
+    setLoginTab('user');
     document.getElementById("loginDialog").showModal();
-  } else {
-    notify(result.error);
-  }
-});
-
-// Admin Login
-document.getElementById("adminLoginForm")?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const email = document.getElementById("adminEmail").value;
-  const password = document.getElementById("adminPassword").value;
-  
-  const result = loginAdmin(email, password);
-  if (result.success) {
-    document.getElementById("adminLoginDialog").close();
-    notify("Admin access granted");
-    updateAuthUI();
-    updatePageView();
-    showView('admin');
-    document.getElementById("adminLoginForm").reset();
   } else {
     notify(result.error);
   }
@@ -537,7 +610,7 @@ function renderProducts(){
       : '';
     const addButtonDisabled = isOutOfStock ? 'disabled style="opacity:0.5;cursor:not-allowed"' : '';
     
-    return `<article class="product-card"><div class="product-photo"><img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.parentElement.style.background='#e8eee3';this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;display:grid;place-items:center;height:100%;font-size:55px&quot;>${p.emoji}</span>')"><span class="product-tag">${p.tag}</span></div><div class="product-body"><div class="product-farmer"><span>♧</span> ${p.farmer}</div><h3 class="product-name">${p.name}</h3><div class="product-origin">⌖ ${p.origin}</div>${stockBadge}<div class="product-bottom"><div class="product-price">${peso(p.price)} <small>/ ${p.unit}</small></div><button class="add-button" aria-label="Add ${p.name} to basket" data-add="${p.id}" ${addButtonDisabled}>+</button></div></div></article>`;
+    return `<article class="product-card"><div class="product-photo"><img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.parentElement.style.background='#e8eee3';this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;display:grid;place-items:center;height:100%;font-size:55px&quot;>${p.emoji || '🌾'}</span>')"><span class="product-tag">${p.tag}</span></div><div class="product-body"><div class="product-farmer"><span>♧</span> ${p.farmer}</div><h3 class="product-name">${p.name}</h3><div class="product-origin">⌖ ${p.origin}</div>${stockBadge}<div class="product-bottom"><div class="product-price">${peso(p.price)} <small>/ ${p.unit}</small></div><button class="add-button" aria-label="Add ${p.name} to basket" data-add="${p.id}" ${addButtonDisabled}>+</button></div></div></article>`;
   }).join(""):`<div class="empty-state"><strong>No produce found just yet.</strong>Try another search or category.</div>`;
   grid.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{
     if (b.disabled) return;
@@ -799,10 +872,343 @@ document.getElementById("farmerBackToShop")?.addEventListener("click", () => sho
 document.getElementById("fQuickBrowse")?.addEventListener("click", () => showView('buyer'));
 document.getElementById("fQuickSubmit")?.addEventListener("click", () => activateFarmerTab("fSubmit"));
 
+// ========================================
+// CROP PHOTO PRESETS & IMAGE UPLOADER
+// ========================================
+
+const CROP_PHOTO_PRESETS = [
+  { name: 'Mangoes', url: 'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Pechay / Greens', url: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Rice / Grains', url: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Tomatoes', url: 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Bananas / Saba', url: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Calamansi / Citrus', url: 'https://images.unsplash.com/photo-1534947547076-2f08a1835928?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Eggplant', url: 'https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Sweet Potato', url: 'https://images.unsplash.com/photo-1596097635121-14b63b7a0c19?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Corn', url: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Papaya', url: 'https://images.unsplash.com/photo-1517282009859-f000ec3b26fe?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Chili', url: 'https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Carrots', url: 'https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Onions / Garlic', url: 'https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=400&q=80' },
+  { name: 'Squash / Kalabasa', url: 'https://images.unsplash.com/photo-1570586435893-ab474b074642?auto=format&fit=crop&w=400&q=80' }
+];
+
+/**
+ * Configure direct file uploader + sample harvest photo presets for a form prefix
+ * @param {'addProduct' | 'editProduct' | 'fSub'} prefix
+ */
+function setupImageUploader(prefix) {
+  const hiddenInput = document.getElementById(`${prefix}Image`);
+  const fileInput = document.getElementById(`${prefix}FileInput`);
+  const uploadBtn = document.getElementById(`${prefix}UploadBtn`);
+  const previewWrap = document.getElementById(`${prefix}PreviewWrap`);
+  const previewImg = document.getElementById(`${prefix}Preview`);
+  const fileNameEl = document.getElementById(`${prefix}FileName`);
+  const presetsContainer = document.getElementById(`${prefix}Presets`);
+  const removeBtn = document.getElementById(`${prefix}RemoveImg`);
+
+  // Render presets
+  if (presetsContainer) {
+    presetsContainer.innerHTML = CROP_PHOTO_PRESETS.map((p, idx) => `
+      <div class="photo-preset-item" data-url="${p.url}" data-name="${p.name}" title="Click to use ${p.name}">
+        <img src="${p.url}" alt="${p.name}">
+        <span>${p.name}</span>
+      </div>
+    `).join('');
+
+    presetsContainer.querySelectorAll('.photo-preset-item').forEach(item => {
+      item.addEventListener('click', () => {
+        presetsContainer.querySelectorAll('.photo-preset-item').forEach(i => i.classList.remove('selected'));
+        item.classList.add('selected');
+        
+        const url = item.dataset.url;
+        const name = item.dataset.name;
+        if (hiddenInput) hiddenInput.value = url;
+        if (previewImg) previewImg.src = url;
+        if (fileNameEl) fileNameEl.textContent = `Preset: ${name}`;
+        if (previewWrap) previewWrap.style.display = 'flex';
+      });
+    });
+  }
+
+  // Trigger file upload dialog on button click
+  uploadBtn?.addEventListener('click', () => fileInput?.click());
+
+  // Handle direct file selection via FileReader
+  fileInput?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      notify("Please select an image file (JPG, PNG, WebP)");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const dataUrl = evt.target.result;
+      if (hiddenInput) hiddenInput.value = dataUrl;
+      if (previewImg) previewImg.src = dataUrl;
+      if (fileNameEl) fileNameEl.textContent = file.name;
+      if (previewWrap) previewWrap.style.display = 'flex';
+      
+      // Uncheck any preset item
+      presetsContainer?.querySelectorAll('.photo-preset-item').forEach(i => i.classList.remove('selected'));
+      notify("Photo uploaded successfully!");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Optional remove button
+  removeBtn?.addEventListener('click', () => {
+    if (hiddenInput) hiddenInput.value = '';
+    if (previewImg) previewImg.src = '';
+    if (fileInput) fileInput.value = '';
+    if (previewWrap) previewWrap.style.display = 'none';
+    presetsContainer?.querySelectorAll('.photo-preset-item').forEach(i => i.classList.remove('selected'));
+  });
+}
+
+// Initialize uploaders for Admin and Farmer forms
+setupImageUploader('addProduct');
+setupImageUploader('editProduct');
+setupImageUploader('fSub');
+
+// ========================================
+// DEFAULT PARTNER FARMERS & DIRECTORY
+// ========================================
+
+const DEFAULT_PARTNER_FARMERS = [
+  {
+    name: "Juan Dela Cruz",
+    location: "Calapan, Oriental Mindoro",
+    town: "Calapan",
+    specialty: "Carabao Mangoes, Organic Rice & Saba",
+    experience: "15+ Years Farming",
+    harvests: "4 Harvests Listed",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
+    phone: "0917-234-5678",
+    rating: "4.9 ★"
+  },
+  {
+    name: "Maria Santos",
+    location: "Victoria, Oriental Mindoro",
+    town: "Victoria",
+    specialty: "Fresh Pechay, Native Tomatoes & Eggplants",
+    experience: "12+ Years Farming",
+    harvests: "3 Harvests Listed",
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80",
+    phone: "0918-345-6789",
+    rating: "4.8 ★"
+  },
+  {
+    name: "Pedro Ramos",
+    location: "Naujan, Oriental Mindoro",
+    town: "Naujan",
+    specialty: "Mindoro Brown Rice, Root Crops & Squash",
+    experience: "20+ Years Farming",
+    harvests: "5 Harvests Listed",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80",
+    phone: "0919-456-7890",
+    rating: "5.0 ★"
+  }
+];
+
+// Mapping farmer to their default origin for auto-filling origin on selection
+const FARMER_ORIGIN_MAP = {
+  "Juan Dela Cruz": "Calapan, Oriental Mindoro",
+  "Maria Santos": "Victoria, Oriental Mindoro",
+  "Pedro Ramos": "Naujan, Oriental Mindoro"
+};
+
+// Auto-fill origin dropdown when farmer is changed in Add Product modal
+document.getElementById("addProductFarmer")?.addEventListener("change", (e) => {
+  const chosenFarmer = e.target.value;
+  const originSelect = document.getElementById("addProductOrigin");
+  if (originSelect && FARMER_ORIGIN_MAP[chosenFarmer]) {
+    originSelect.value = FARMER_ORIGIN_MAP[chosenFarmer];
+  }
+});
+
+// Auto-fill origin dropdown when farmer is changed in Edit Product modal
+document.getElementById("editProductFarmer")?.addEventListener("change", (e) => {
+  const chosenFarmer = e.target.value;
+  const originSelect = document.getElementById("editProductOrigin");
+  if (originSelect && FARMER_ORIGIN_MAP[chosenFarmer]) {
+    originSelect.value = FARMER_ORIGIN_MAP[chosenFarmer];
+  }
+});
+
+/**
+ * Render Partner Farmers cards and Registered Farmers Table with Search filtering
+ * @param {string} filterText
+ */
+function renderAdminFarmers(filterText = '') {
+  const q = filterText.trim().toLowerCase();
+  const cardsGrid = document.getElementById("farmersCardsGrid");
+  const emptyState = document.getElementById("farmersSearchEmpty");
+  const tableBody = document.getElementById("farmersListTable");
+
+  // Filter cards
+  const filteredCards = DEFAULT_PARTNER_FARMERS.filter(f => 
+    !q || 
+    f.name.toLowerCase().includes(q) || 
+    f.location.toLowerCase().includes(q) || 
+    f.specialty.toLowerCase().includes(q) ||
+    f.town.toLowerCase().includes(q)
+  );
+
+  if (cardsGrid) {
+    if (filteredCards.length === 0) {
+      cardsGrid.innerHTML = '';
+      if (emptyState) emptyState.style.display = 'block';
+    } else {
+      if (emptyState) emptyState.style.display = 'none';
+      cardsGrid.innerHTML = filteredCards.map(f => `
+        <article class="panel-card farmer-admin-card" style="box-shadow: 0 4px 14px rgba(24,55,37,.06); transition: transform .2s;">
+          <div class="farmer-avatar" style="overflow: hidden; border: 2px solid #c2e2c8;">
+            <img src="${f.avatar}" alt="${f.name}" style="width: 100%; height: 100%; object-fit: cover;">
+          </div>
+          <h3 style="font: 800 16px Manrope, sans-serif; color: #183d2a; margin-bottom: 3px;">${f.name}</h3>
+          <span style="font-size: 9px; font-weight: 700; color: var(--green); background: #eaf0e6; display: inline-block; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.5px; margin-bottom: 8px;">VERIFIED PARTNER</span>
+          <p style="font-size: 11px; color: #6f7c71; margin: 0 0 8px;">📍 ${f.location}</p>
+          <div style="font-size: 11px; color: #415d45; background: #fbfbf7; border: 1px solid #eff0ea; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; line-height: 1.4;">
+            🌾 <strong>Specialty:</strong> ${f.specialty}
+          </div>
+          <div class="farmer-metrics">
+            <div><span>Experience</span><strong>${f.experience.split(' ')[0]}</strong></div>
+            <div><span>Harvests</span><strong>${f.harvests.split(' ')[0]} items</strong></div>
+            <div><span>Rating</span><strong style="color: #d97706;">${f.rating}</strong></div>
+          </div>
+        </article>
+      `).join('');
+    }
+  }
+
+  // Filter Registered Farmers Table
+  const allUsers = getUsers();
+  const registeredFarmers = allUsers.filter(u => u.role === 'farmer');
+  const allFarmerProducts = getFarmerProducts();
+
+  const filteredFarmers = registeredFarmers.filter(f =>
+    !q ||
+    f.name.toLowerCase().includes(q) ||
+    f.email.toLowerCase().includes(q) ||
+    (f.address && f.address.toLowerCase().includes(q))
+  );
+
+  if (tableBody) {
+    if (filteredFarmers.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:18px;color:#879188;">No registered farmers found matching "${filterText}".</td></tr>`;
+    } else {
+      tableBody.innerHTML = filteredFarmers.map(f => {
+        const prodCount = allFarmerProducts.filter(p => p.farmerId === f.id || p.farmerEmail === f.email).length;
+        const joinedDate = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Demo account';
+        return `<tr>
+          <td><strong>🧑‍🌾 ${f.name}</strong></td>
+          <td>${f.email}</td>
+          <td>${f.phone || 'N/A'}</td>
+          <td>${f.address || 'N/A'}</td>
+          <td><strong>${prodCount}</strong> item${prodCount !== 1 ? 's' : ''}</td>
+          <td>${joinedDate}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+}
+
+// Live Search Listener for Farmers Search Bar
+document.getElementById("adminFarmerSearchInput")?.addEventListener("input", (e) => {
+  renderAdminFarmers(e.target.value);
+});
+
+// ========================================
+// ADMIN DATA & PRODUCT ARCHIVING LOGIC
+// ========================================
+
+let currentAdminProductFilter = 'active'; // 'active' | 'archived' | 'all'
+
+// Tab switcher for Active vs Archived vs All products
+document.querySelectorAll("#adminProductFilterTabs .product-filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#adminProductFilterTabs .product-filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentAdminProductFilter = btn.dataset.prodStatus || 'active';
+    renderAdminProductsTable();
+  });
+});
+
+/**
+ * Render products table inside Admin Products panel
+ */
+function renderAdminProductsTable() {
+  const allRecords = getProducts(true); // Load all items including archived
+  const activeCount = allRecords.filter(p => !p.archived).length;
+  const archivedCount = allRecords.filter(p => p.archived).length;
+
+  // Update badges
+  if (document.getElementById("activeCountBadge")) document.getElementById("activeCountBadge").textContent = activeCount;
+  if (document.getElementById("archivedCountBadge")) document.getElementById("archivedCountBadge").textContent = archivedCount;
+  if (document.getElementById("allCountBadge")) document.getElementById("allCountBadge").textContent = allRecords.length;
+
+  let displayList = allRecords;
+  if (currentAdminProductFilter === 'active') {
+    displayList = allRecords.filter(p => !p.archived);
+  } else if (currentAdminProductFilter === 'archived') {
+    displayList = allRecords.filter(p => p.archived);
+  }
+
+  const productsTableEl = document.getElementById("productsTable");
+  if (!productsTableEl) return;
+
+  if (displayList.length === 0) {
+    productsTableEl.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#879188;">No ${currentAdminProductFilter} products found.</td></tr>`;
+    return;
+  }
+
+  productsTableEl.innerHTML = displayList.map(p => {
+    let stockBadge, stockClass;
+    if (p.archived) {
+      stockBadge = 'Archived';
+      stockClass = 'pending';
+    } else if (p.stock === 0) {
+      stockBadge = 'Out of stock';
+      stockClass = 'cancelled';
+    } else if (p.stock < 10) {
+      stockBadge = `Low stock (${p.stock})`;
+      stockClass = 'pending';
+    } else {
+      stockBadge = `In stock (${p.stock})`;
+      stockClass = 'approved';
+    }
+
+    const actionButton = p.archived
+      ? `<button onclick="event.stopPropagation(); handleRestoreProduct(${p.id})" style="background: #eaf5ec; color: #234d31; border: 1px solid #c2e2c8; padding: 6px 12px; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Restore this product to the active store">♻️ Restore</button>`
+      : `<button onclick="event.stopPropagation(); openArchiveProductModal(${p.id})" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 6px 12px; border-radius: 6px; font-size: 10px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Safely archive this product so it won't be lost">📦 Archive</button>`;
+
+    return `<tr style="cursor: pointer;" data-product-id="${p.id}">
+      <td onclick="openEditProductModal(${p.id})">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <img src="${p.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'}" alt="${p.name}" style="width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); flex-shrink: 0;" onerror="this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'">
+          <div>
+            <strong>${p.name}</strong>
+            ${p.archived ? '<span class="archive-badge">ARCHIVED</span>' : ''}
+            <small style="display: block; color: #879188; font-size: 9px;">${p.origin || ''}</small>
+          </div>
+        </div>
+      </td>
+      <td onclick="openEditProductModal(${p.id})">${p.category}</td>
+      <td onclick="openEditProductModal(${p.id})">${peso(p.price)} / ${p.unit}</td>
+      <td onclick="openEditProductModal(${p.id})">${p.farmer}</td>
+      <td onclick="openEditProductModal(${p.id})"><span class="status ${stockClass}">${stockBadge}</span></td>
+      <td>${actionButton}</td>
+    </tr>`;
+  }).join("");
+}
+
 // Load admin dashboard data
 function loadAdminData() {
   const orders = getOrders();
-  const allProducts = getProducts();
   
   // Update stats
   const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
@@ -825,7 +1231,7 @@ function loadAdminData() {
   
   if (lowStockProducts.length > 0) {
     const lowStockList = lowStockProducts.map(p => 
-      `<div class="low-stock-item"><strong>${p.emoji} ${p.name}</strong><span class="stock-level ${p.stock === 0 ? 'zero' : 'low'}">${p.stock} units</span></div>`
+      `<div class="low-stock-item"><strong>${p.name}</strong><span class="stock-level ${p.stock === 0 ? 'zero' : 'low'}">${p.stock} units</span></div>`
     ).join('');
     
     if (lowStockSection) {
@@ -886,42 +1292,32 @@ function loadAdminData() {
     });
   }
   
-  // Products table with color-coded stock levels, clickable rows, and delete buttons
-  const productsTableEl = document.getElementById("productsTable");
-  if (productsTableEl) {
-    productsTableEl.innerHTML = allProducts.map(p=>{
-      let stockBadge, stockClass;
-      if (p.stock === 0) {
-        stockBadge = 'Out of stock';
-        stockClass = 'cancelled';
-      } else if (p.stock < 10) {
-        stockBadge = `Low stock (${p.stock})`;
-        stockClass = 'pending';
-      } else {
-        stockBadge = `In stock (${p.stock})`;
-        stockClass = 'approved';
-      }
-      
-      return `<tr style="cursor: pointer;" data-product-id="${p.id}">
-        <td onclick="openEditProductModal(${p.id})"><strong>${p.emoji} ${p.name}</strong></td>
-        <td onclick="openEditProductModal(${p.id})">${p.category}</td>
-        <td onclick="openEditProductModal(${p.id})">${peso(p.price)} / ${p.unit}</td>
-        <td onclick="openEditProductModal(${p.id})">${p.farmer}</td>
-        <td onclick="openEditProductModal(${p.id})"><span class="status ${stockClass}">${stockBadge}</span></td>
-        <td><button onclick="event.stopPropagation(); openDeleteProductModal(${p.id})" style="background: #fee; color: #b91c1c; border: 0; padding: 6px 10px; border-radius: 6px; font-size: 9px; font-weight: 700; cursor: pointer;">Delete</button></td>
-      </tr>`;
-    }).join("");
-  }
+  // Render products table with archiving support
+  renderAdminProductsTable();
   
-  // Top products (mock data)
-  const topItems=[["🥭","Carabao Mangoes","34 orders","₱4,080"],["🥬","Fresh Pechay","29 orders","₱1,015"],["🌾","Brown Rice","24 orders","₱1,392"],["🍅","Organic Tomatoes","21 orders","₱1,365"]];
+  // Top products (clean display without raw emojis)
+  const topItems=[
+    ["https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=100&q=80","Carabao Mangoes","34 orders","₱4,080"],
+    ["https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80","Fresh Pechay","29 orders","₱1,015"],
+    ["https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=100&q=80","Brown Rice","24 orders","₱1,392"],
+    ["https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=100&q=80","Organic Tomatoes","21 orders","₱1,365"]
+  ];
   const topProductsEl = document.getElementById("topProducts");
   if (topProductsEl) {
-    topProductsEl.innerHTML=topItems.map(([emoji,name,orders,amount])=>`<div class="top-product"><div class="top-product-emoji">${emoji}</div><div><strong>${name}</strong><small>${orders}</small></div><b>${amount}</b></div>`).join("");
+    topProductsEl.innerHTML=topItems.map(([img,name,orders,amount])=>`
+      <div class="top-product">
+        <img src="${img}" alt="${name}" style="width:40px;height:40px;border-radius:10px;object-fit:cover;">
+        <div><strong>${name}</strong><small>${orders}</small></div>
+        <b>${amount}</b>
+      </div>
+    `).join("");
   }
 
   // Load Pending Approvals, Farmers list, and Users list
   loadAdminPendingAndUsers();
+
+  // Render Farmers directory
+  renderAdminFarmers(document.getElementById("adminFarmerSearchInput")?.value || "");
 }
 
 // Load pending farmer submissions, farmers list, and users list
@@ -951,7 +1347,12 @@ function loadAdminPendingAndUsers() {
     if (pendingBody) {
       pendingBody.innerHTML = pendingSubmissions.map(p => `
         <tr>
-          <td><strong>${p.emoji || '🌿'} ${p.name}</strong><br><small style="color:#879188;">${p.origin}</small></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${p.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;">
+              <div><strong>${p.name}</strong><br><small style="color:#879188;">${p.origin}</small></div>
+            </div>
+          </td>
           <td>${p.category}</td>
           <td>${peso(p.price)} / ${p.unit}</td>
           <td>${p.stock}</td>
@@ -968,31 +1369,8 @@ function loadAdminPendingAndUsers() {
     }
   }
 
-  // Registered Farmers table
-  const allUsers = getUsers();
-  const farmers = allUsers.filter(u => u.role === 'farmer');
-  const farmersListTable = document.getElementById("farmersListTable");
-  if (farmersListTable) {
-    if (farmers.length === 0) {
-      farmersListTable.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:16px;color:#879188;">No registered farmers yet</td></tr>`;
-    } else {
-      const allFarmerProducts = getFarmerProducts();
-      farmersListTable.innerHTML = farmers.map(f => {
-        const prodCount = allFarmerProducts.filter(p => p.farmerId === f.id || p.farmerEmail === f.email).length;
-        const joinedDate = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Demo account';
-        return `<tr>
-          <td><strong>🧑‍🌾 ${f.name}</strong></td>
-          <td>${f.email}</td>
-          <td>${f.phone || 'N/A'}</td>
-          <td>${f.address || 'N/A'}</td>
-          <td><strong>${prodCount}</strong> item${prodCount !== 1 ? 's' : ''}</td>
-          <td>${joinedDate}</td>
-        </tr>`;
-      }).join('');
-    }
-  }
-
   // All Users table
+  const allUsers = getUsers();
   const usersTable = document.getElementById("usersTable");
   if (usersTable) {
     usersTable.innerHTML = allUsers.map(u => {
@@ -1084,7 +1462,12 @@ function loadFarmerData() {
       recentSubs.innerHTML = mySubmissions.slice(-5).reverse().map(p => {
         const statusClass = p.status === 'approved' ? 'approved' : (p.status === 'rejected' ? 'cancelled' : 'pending');
         return `<tr>
-          <td><strong>${p.emoji || '🌿'} ${p.name}</strong><br><small style="color:#879188;">${peso(p.price)} / ${p.unit}</small></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${p.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'}" style="width:30px;height:30px;border-radius:6px;object-fit:cover;">
+              <div><strong>${p.name}</strong><br><small style="color:#879188;">${peso(p.price)} / ${p.unit}</small></div>
+            </div>
+          </td>
           <td><span class="status ${statusClass}">${p.status.toUpperCase()}</span></td>
           <td>${getTimeAgo(p.submittedAt)}</td>
         </tr>`;
@@ -1104,7 +1487,12 @@ function loadFarmerData() {
       productsTable.innerHTML = mySubmissions.slice().reverse().map(p => {
         const statusClass = p.status === 'approved' ? 'approved' : (p.status === 'rejected' ? 'cancelled' : 'pending');
         return `<tr>
-          <td><strong>${p.emoji || '🌿'} ${p.name}</strong></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${p.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'}" style="width:30px;height:30px;border-radius:6px;object-fit:cover;">
+              <strong>${p.name}</strong>
+            </div>
+          </td>
           <td>${p.category}</td>
           <td>${peso(p.price)} / ${p.unit}</td>
           <td>${p.stock} units</td>
@@ -1131,7 +1519,7 @@ document.querySelectorAll("#farmerTabsBar .admin-tab").forEach(btn => {
   btn.addEventListener("click", () => activateFarmerTab(btn.dataset.fpanel));
 });
 
-// Farmer Submit Product Form Handler
+// Farmer Submit Product Form Handler (Using Selects + Direct Photo Upload/Presets, No Emoji)
 document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const user = getCurrentUser();
@@ -1143,13 +1531,17 @@ document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
   const name = document.getElementById("fSubName").value.trim();
   const category = document.getElementById("fSubCategory").value;
   const price = parseFloat(document.getElementById("fSubPrice").value);
-  const unit = document.getElementById("fSubUnit").value.trim();
+  const unit = document.getElementById("fSubUnit").value;
   const stock = parseInt(document.getElementById("fSubStock").value);
-  const origin = document.getElementById("fSubOrigin").value.trim();
-  const tag = document.getElementById("fSubTag").value.trim() || 'Farm fresh';
-  const emoji = document.getElementById("fSubEmoji").value.trim() || '🌿';
-  const image = document.getElementById("fSubImage").value.trim();
+  const origin = document.getElementById("fSubOrigin").value;
+  const tag = document.getElementById("fSubTag").value || 'Farm fresh';
+  let image = document.getElementById("fSubImage").value.trim();
   const description = document.getElementById("fSubDescription").value.trim();
+
+  // If no photo was selected, provide a default high-quality preset
+  if (!image) {
+    image = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
+  }
 
   addFarmerProduct({
     farmerId: user.id,
@@ -1162,13 +1554,14 @@ document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
     stock,
     origin,
     tag,
-    emoji,
     image,
     description
   });
 
-  notify(`"${name}" submitted successfully! Sent to admin for approval.`);
+  notify(`"${name}" submitted successfully! Sent to admin for review.`);
   document.getElementById("farmerSubmitForm").reset();
+  const previewWrap = document.getElementById("fSubPreviewWrap");
+  if (previewWrap) previewWrap.style.display = 'none';
   loadFarmerData();
 
   // Switch to My Products tab so farmer sees their submission
@@ -1176,22 +1569,30 @@ document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
 });
 
 // ========================================
-// PRODUCT CRUD
+// PRODUCT CRUD & SOFT ARCHIVE
 // ========================================
 
 // Open Add Product modal
 document.getElementById("addProductButton")?.addEventListener("click",()=>{
   document.getElementById("addProductForm").reset();
+  const previewWrap = document.getElementById("addProductPreviewWrap");
+  if (previewWrap) previewWrap.style.display = 'none';
   document.getElementById("addProductDialog").showModal();
 });
 
-// Handle Add Product form submission
+// Handle Add Product form submission (Using dropdowns + file uploader/presets, no emoji)
 document.getElementById("addProductForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   
+  let image = document.getElementById("addProductImage").value.trim();
+  if (!image) {
+    // Default to produce preset image if none uploaded/picked
+    image = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
+  }
+
   const newProduct = {
     id: getNextProductId(),
-    name: document.getElementById("addProductName").value,
+    name: document.getElementById("addProductName").value.trim(),
     category: document.getElementById("addProductCategory").value,
     price: parseFloat(document.getElementById("addProductPrice").value),
     unit: document.getElementById("addProductUnit").value,
@@ -1199,26 +1600,33 @@ document.getElementById("addProductForm")?.addEventListener("submit", (e) => {
     farmer: document.getElementById("addProductFarmer").value,
     origin: document.getElementById("addProductOrigin").value,
     tag: document.getElementById("addProductTag").value,
-    emoji: document.getElementById("addProductEmoji").value,
-    image: document.getElementById("addProductImage").value,
-    description: document.getElementById("addProductDescription").value
+    image: image,
+    description: document.getElementById("addProductDescription").value.trim(),
+    archived: false
   };
   
   addProduct(newProduct);
   notify(`${newProduct.name} added successfully!`);
   document.getElementById("addProductDialog").close();
   document.getElementById("addProductForm").reset();
+  const previewWrap = document.getElementById("addProductPreviewWrap");
+  if (previewWrap) previewWrap.style.display = 'none';
   loadAdminData();
   renderProducts(); // Refresh buyer view products too
 });
 
-// Handle Edit Product form submission
+// Handle Edit Product form submission (Using dropdowns + file uploader/presets, no emoji)
 document.getElementById("editProductForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   
   const productId = parseInt(document.getElementById("editProductId").value);
+  let image = document.getElementById("editProductImage").value.trim();
+  if (!image) {
+    image = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
+  }
+
   const updates = {
-    name: document.getElementById("editProductName").value,
+    name: document.getElementById("editProductName").value.trim(),
     category: document.getElementById("editProductCategory").value,
     price: parseFloat(document.getElementById("editProductPrice").value),
     unit: document.getElementById("editProductUnit").value,
@@ -1226,9 +1634,8 @@ document.getElementById("editProductForm")?.addEventListener("submit", (e) => {
     farmer: document.getElementById("editProductFarmer").value,
     origin: document.getElementById("editProductOrigin").value,
     tag: document.getElementById("editProductTag").value,
-    emoji: document.getElementById("editProductEmoji").value,
-    image: document.getElementById("editProductImage").value,
-    description: document.getElementById("editProductDescription").value
+    image: image,
+    description: document.getElementById("editProductDescription").value.trim()
   };
   
   updateProduct(productId, updates);
@@ -1240,7 +1647,7 @@ document.getElementById("editProductForm")?.addEventListener("submit", (e) => {
 
 // Open Edit Product modal with product data
 function openEditProductModal(productId) {
-  const product = getProducts().find(p => p.id === productId);
+  const product = getProducts(true).find(p => p.id === productId);
   if (!product) return;
   
   document.getElementById("editProductId").value = product.id;
@@ -1252,50 +1659,95 @@ function openEditProductModal(productId) {
   document.getElementById("editProductFarmer").value = product.farmer;
   document.getElementById("editProductOrigin").value = product.origin;
   document.getElementById("editProductTag").value = product.tag;
-  document.getElementById("editProductEmoji").value = product.emoji;
-  document.getElementById("editProductImage").value = product.image;
+  document.getElementById("editProductImage").value = product.image || '';
   document.getElementById("editProductDescription").value = product.description;
   
+  // Set current photo preview
+  const previewImg = document.getElementById("editProductPreview");
+  const previewWrap = document.getElementById("editProductPreviewWrap");
+  if (previewImg && product.image) {
+    previewImg.src = product.image;
+    if (previewWrap) previewWrap.style.display = 'flex';
+  }
+
   document.getElementById("editProductDialog").showModal();
 }
 
-// Open Delete Product confirmation
-function openDeleteProductModal(productId) {
-  const product = getProducts().find(p => p.id === productId);
+// ========================================
+// SOFT ARCHIVE MODALS & RESTORE
+// ========================================
+
+/**
+ * Open Archive Product confirmation modal (Replaces Delete per user request)
+ * @param {number} productId
+ */
+function openArchiveProductModal(productId) {
+  const product = getProducts(true).find(p => p.id === productId);
   if (!product) return;
   
-  const modal = document.getElementById("deleteProductDialog");
-  document.getElementById("deleteProductName").textContent = `${product.emoji} ${product.name}`;
-  modal.dataset.productId = productId;
-  modal.showModal();
+  const modal = document.getElementById("archiveProductDialog");
+  const nameEl = document.getElementById("archiveProductName");
+  if (nameEl) {
+    nameEl.innerHTML = `<strong>${product.name}</strong> (${product.category} · ${peso(product.price)} / ${product.unit})`;
+  }
+  if (modal) {
+    modal.dataset.productId = productId;
+    modal.showModal();
+  }
 }
 
-// Confirm delete product
-function confirmDeleteProduct() {
-  const modal = document.getElementById("deleteProductDialog");
-  const productId = parseInt(modal.dataset.productId);
+/**
+ * Confirm soft-archive of product
+ */
+function confirmArchiveProduct() {
+  const modal = document.getElementById("archiveProductDialog");
+  const productId = parseInt(modal?.dataset?.productId);
+  if (!productId) return;
   
-  const result = deleteProduct(productId);
+  const result = archiveProduct(productId);
   if (result) {
-    notify("Product deleted successfully");
+    notify(`"${result.name}" safely archived. It is preserved in the archive and hidden from buyers.`);
     modal.close();
     loadAdminData();
     renderProducts();
   } else {
-    notify("Failed to delete product");
+    notify("Could not archive product");
   }
 }
 
-// Cancel delete product
-function cancelDeleteProduct() {
-  document.getElementById("deleteProductDialog").close();
+/**
+ * Cancel archive modal
+ */
+function cancelArchiveProduct() {
+  document.getElementById("archiveProductDialog")?.close();
 }
 
-// Make these functions global for onclick handlers
+/**
+ * Handle restoring an archived product back to active
+ * @param {number} productId
+ */
+function handleRestoreProduct(productId) {
+  const result = restoreProduct(productId);
+  if (result) {
+    notify(`"${result.name}" restored successfully and is now active in the marketplace!`);
+    loadAdminData();
+    renderProducts();
+  } else {
+    notify("Could not restore product");
+  }
+}
+
+// Make functions available globally for HTML inline onclick handlers
 window.openEditProductModal = openEditProductModal;
-window.openDeleteProductModal = openDeleteProductModal;
-window.confirmDeleteProduct = confirmDeleteProduct;
-window.cancelDeleteProduct = cancelDeleteProduct;
+window.openArchiveProductModal = openArchiveProductModal;
+window.confirmArchiveProduct = confirmArchiveProduct;
+window.cancelArchiveProduct = cancelArchiveProduct;
+window.handleRestoreProduct = handleRestoreProduct;
+
+// Legacy alias in case any residual buttons call it
+window.openDeleteProductModal = openArchiveProductModal;
+window.confirmDeleteProduct = confirmArchiveProduct;
+window.cancelDeleteProduct = cancelArchiveProduct;
 
 // ========================================
 // PASSWORD VISIBILITY TOGGLE

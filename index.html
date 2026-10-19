@@ -26,8 +26,9 @@
           <li><a href="#contact">Contact</a></li>
         </ul>
         <div class="nav-auth-btns">
-          <button class="admin-switch" id="landingLoginBtn">🔐 Login</button>
+          <button class="admin-switch" id="landingLoginBtn">👤 User Login</button>
           <button class="admin-switch" id="landingRegisterBtn" style="background: var(--green); color: white;">📝 Sign Up</button>
+          <button class="admin-switch" id="landingAdminBtn" style="border-color: #d97706; color: #b45309; font-weight: 700;">🔐 Admin Portal</button>
         </div>
       </nav>
 
@@ -216,8 +217,9 @@
         <div class="top-actions">
           <span class="delivery-pill"><span class="live-dot"></span> Supporting local farmers</span>
           <div id="authButtons">
-            <button class="admin-switch" id="loginButton">🔐 Login</button>
+            <button class="admin-switch" id="loginButton">👤 User Login</button>
             <button class="admin-switch" id="registerButton">📝 Register</button>
+            <button class="admin-switch" id="topbarAdminBtn" style="border-color: #d97706; color: #b45309; font-weight: 700;">🔐 Admin Portal</button>
           </div>
           <div id="userInfo" class="hidden" style="display: flex; align-items: center; gap: 12px;">
             <span id="userName" style="font-size: 12px; color: #64746a;"></span>
@@ -308,7 +310,38 @@
       </section>
 
       <!-- Products Panel -->
-      <section id="adminProducts" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>Marketplace products</h3><p>Sample catalog currently visible to shoppers.</p></div><button class="primary-small" id="addProductButton">＋ Add product</button></div><div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Farmer</th><th>Availability</th><th>Actions</th></tr></thead><tbody id="productsTable"></tbody></table></div></div></section>
+      <section id="adminProducts" class="admin-panel hidden">
+        <div class="panel-card">
+          <div class="panel-heading">
+            <div>
+              <h3>Marketplace products</h3>
+              <p>Manage catalog visible to shoppers. Archive or update products.</p>
+            </div>
+            <button class="primary-small" id="addProductButton">＋ Add product</button>
+          </div>
+          <!-- Filter Tabs for Active vs Archived Products -->
+          <div class="product-filter-tabs" id="adminProductFilterTabs">
+            <button class="product-filter-btn active" data-prod-status="active">Active Products (<span id="activeCountBadge">0</span>)</button>
+            <button class="product-filter-btn" data-prod-status="archived">📦 Archived (<span id="archivedCountBadge">0</span>)</button>
+            <button class="product-filter-btn" data-prod-status="all">All Items (<span id="allCountBadge">0</span>)</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Farmer</th>
+                  <th>Availability</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="productsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <!-- Orders Panel -->
       <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Sample order records for the prototype.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
@@ -330,10 +363,33 @@
         </div>
       </section>
 
-      <!-- Farmers Panel -->
+      <!-- Farmers Panel with Search Bar & Verified Farmer Cards -->
       <section id="adminFarmers" class="admin-panel hidden">
+        <!-- Farmer Search Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+          <div>
+            <span class="eyebrow"><span class="eyebrow-line"></span> FARMER DIRECTORY</span>
+            <h2 style="font: 800 24px Manrope, sans-serif; letter-spacing: -0.8px; margin: 4px 0 2px;">Partner Farmers</h2>
+            <p style="font-size: 11px; color: #879188; margin: 0;">Verified agricultural growers supplying harvest across Oriental & Occidental Mindoro.</p>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: center; flex: 1; max-width: 420px;">
+            <label class="search-box" style="width: 100%; max-width: none; background: white; border: 1px solid var(--line); height: 42px;">
+              <span>⌕</span>
+              <input id="adminFarmerSearchInput" type="search" placeholder="Search farmer by name or location (e.g. Juan, Maria, Calapan)..." aria-label="Search farmers">
+            </label>
+          </div>
+        </div>
+
+        <!-- Farmer Cards Grid (matching Screenshot 1) -->
+        <div class="farmer-admin-grid" id="farmersCardsGrid" style="margin-bottom: 24px;"></div>
+        <div id="farmersSearchEmpty" class="empty-state" style="display: none; background: white; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 24px;">
+          <strong>No farmers match your search</strong>
+          <p style="font-size: 11px; color: #879188; margin-top: 4px;">Try searching for another farmer name or town.</p>
+        </div>
+
+        <!-- Registered Farmers Table -->
         <div class="panel-card" style="margin-bottom: 20px;">
-          <div class="panel-heading"><div><h3>Registered Farmers</h3><p>Farmers who have joined the platform.</p></div></div>
+          <div class="panel-heading"><div><h3>Registered Farmers Database</h3><p>Official records of farmers registered in the system.</p></div></div>
           <div class="table-wrap">
             <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Location</th><th>Products</th><th>Joined</th></tr></thead>
             <tbody id="farmersListTable"></tbody></table>
@@ -450,7 +506,16 @@
                 </div>
                 <div>
                   <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Unit *</label>
-                  <input type="text" id="fSubUnit" required placeholder="e.g., kg, bunch, piece" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                  <select id="fSubUnit" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                    <option value="kg">kg (Kilogram)</option>
+                    <option value="bunch">bunch (Tali / Bunch)</option>
+                    <option value="piece">piece (Pirasong Buo)</option>
+                    <option value="saba bundle">saba bundle (Saba Bundle)</option>
+                    <option value="sack">sack (Kaban / Sack)</option>
+                    <option value="tray">tray (Tray - 30 pcs)</option>
+                    <option value="pack">pack (Pouch / Pack)</option>
+                    <option value="kaing">kaing (Kaing / Basket)</option>
+                  </select>
                 </div>
               </div>
               <div style="margin-bottom: 12px;">
@@ -458,20 +523,54 @@
                 <input type="number" id="fSubStock" min="1" required placeholder="How many units available?" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
               </div>
               <div style="margin-bottom: 12px;">
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Origin / Location *</label>
-                <input type="text" id="fSubOrigin" required placeholder="e.g., Mamburao, Occidental Mindoro" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Origin / Farm Location *</label>
+                <select id="fSubOrigin" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                  <option value="Calapan, Oriental Mindoro">Calapan, Oriental Mindoro</option>
+                  <option value="Victoria, Oriental Mindoro">Victoria, Oriental Mindoro</option>
+                  <option value="Naujan, Oriental Mindoro">Naujan, Oriental Mindoro</option>
+                  <option value="Mamburao, Occidental Mindoro">Mamburao, Occidental Mindoro</option>
+                  <option value="Paluan, Occidental Mindoro">Paluan, Occidental Mindoro</option>
+                  <option value="Santa Cruz, Occidental Mindoro">Santa Cruz, Occidental Mindoro</option>
+                  <option value="Sablayan, Occidental Mindoro">Sablayan, Occidental Mindoro</option>
+                  <option value="San Jose, Occidental Mindoro">San Jose, Occidental Mindoro</option>
+                  <option value="Pola, Oriental Mindoro">Pola, Oriental Mindoro</option>
+                  <option value="Pinamalayan, Oriental Mindoro">Pinamalayan, Oriental Mindoro</option>
+                </select>
               </div>
               <div style="margin-bottom: 12px;">
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Tag</label>
-                <input type="text" id="fSubTag" placeholder="e.g., Organic, Farm fresh, Seasonal" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Tag *</label>
+                <select id="fSubTag" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+                  <option value="Farm fresh">Farm fresh</option>
+                  <option value="Freshly picked">Freshly picked</option>
+                  <option value="Organic">Organic</option>
+                  <option value="Seasonal favorite">Seasonal favorite</option>
+                  <option value="Locally milled">Locally milled</option>
+                  <option value="Harvest today">Harvest today</option>
+                  <option value="Kitchen essential">Kitchen essential</option>
+                  <option value="Sweet & juicy">Sweet & juicy</option>
+                  <option value="Premium quality">Premium quality</option>
+                  <option value="Direct from farm">Direct from farm</option>
+                </select>
               </div>
-              <div style="margin-bottom: 12px;">
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Emoji (1-2 characters)</label>
-                <input type="text" id="fSubEmoji" maxlength="2" placeholder="🥬" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-              </div>
-              <div style="margin-bottom: 12px;">
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Image URL</label>
-                <input type="url" id="fSubImage" placeholder="https://... (optional)" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+              <div style="margin-bottom: 14px;">
+                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Product Picture *</label>
+                <input type="hidden" id="fSubImage" required>
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+                  <input type="file" id="fSubFileInput" accept="image/*" style="display: none;">
+                  <button type="button" class="admin-switch" id="fSubUploadBtn" style="border: 1px solid var(--green); background: #eaf5ec; color: var(--green); padding: 9px 13px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                    📷 Choose Photo from Device
+                  </button>
+                  <span style="font-size: 11px; color: #879188;">or pick a sample crop photo:</span>
+                </div>
+                <div id="fSubPreviewWrap" style="display: none; align-items: center; gap: 12px; padding: 10px; background: #f8f9f5; border: 1px solid #e5e8df; border-radius: 8px; margin-bottom: 10px;">
+                  <img id="fSubPreview" src="" alt="Preview" style="width: 50px; height: 50px; border-radius: 6px; object-fit: cover;">
+                  <div style="flex: 1;">
+                    <div id="fSubFileName" style="font-size: 11px; font-weight: 700; color: #315a3b;">Photo selected</div>
+                    <div style="font-size: 9px; color: #48804f;">✓ Ready for review</div>
+                  </div>
+                  <button type="button" id="fSubRemoveImg" style="border: 0; background: #fee2e2; color: #b91c1c; padding: 4px 8px; border-radius: 4px; font-size: 10px; cursor: pointer;">Remove</button>
+                </div>
+                <div class="photo-presets-grid" id="fSubPresets"></div>
               </div>
               <div style="margin-bottom: 20px;">
                 <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Description *</label>
@@ -498,34 +597,82 @@
     <button class="checkout-button" id="checkoutButton">Continue to checkout <span>→</span></button><p class="modal-footnote">Demo only — no real payment will be processed.</p>
   </dialog>
 
-  <!-- User Login Dialog -->
+  <!-- User / Admin Login Dialog -->
   <dialog id="loginDialog" class="modal">
-    <div class="modal-head"><div><span class="eyebrow">WELCOME BACK</span><h2>Login to your account</h2></div><button class="close-modal" data-close="loginDialog" aria-label="Close">×</button></div>
-    <div class="login-quick-creds">
-      <strong style="display: block; margin-bottom: 5px; color: #234d31;">Demo Account Credentials:</strong>
-      <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;">
-        <span>👨‍💼 <strong>Admin:</strong> <code>admin@anihan.ph</code> / <code>anihan2024admin</code> (or username: <code>admin</code>)</span>
-        <span>👤 <strong>Buyer:</strong> <code>buyer@anihan.ph</code> / <code>buyer123</code></span>
-        <span>🧑‍🌾 <strong>Farmer:</strong> <code>farmer@anihan.ph</code> / <code>farmer123</code></span>
+    <div class="modal-head">
+      <div>
+        <span class="eyebrow" id="loginEyebrow">SEPARATE ACCESS PORTALS</span>
+        <h2 id="loginModalTitle" style="margin-bottom: 12px;">Login to Anihan</h2>
       </div>
+      <button class="close-modal" data-close="loginDialog" aria-label="Close">×</button>
     </div>
-    <form id="userLoginForm">
-      <div style="margin-bottom: 15px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Email or Username</label>
-        <input type="text" id="loginEmail" required placeholder="admin@anihan.ph or user email" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-      </div>
-      <div style="margin-bottom: 20px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Password</label>
-        <div class="password-field-group">
-          <input type="password" id="loginPassword" required placeholder="Enter password" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-          <button type="button" class="password-toggle-btn" data-target="loginPassword" aria-label="Show password" title="Show password"></button>
+
+    <!-- Segmented Tab: User Login vs Admin Login -->
+    <div class="login-tabs">
+      <button type="button" class="login-tab-btn active" id="tabBtnUserLogin">
+        <span>🛒</span> Customer / Farmer
+      </button>
+      <button type="button" class="login-tab-btn" id="tabBtnAdminLogin">
+        <span>🔐</span> Admin Portal
+      </button>
+    </div>
+
+    <!-- User Login Form (Default) -->
+    <div id="userLoginContainer">
+      <div class="login-quick-creds">
+        <strong style="display: block; margin-bottom: 5px; color: #234d31;">Demo User Credentials:</strong>
+        <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;">
+          <span>👤 <strong>Buyer:</strong> <code>buyer@anihan.ph</code> / <code>buyer123</code></span>
+          <span>🧑‍🌾 <strong>Farmer:</strong> <code>farmer@anihan.ph</code> / <code>farmer123</code></span>
         </div>
       </div>
-      <button type="submit" class="checkout-button">Login <span>→</span></button>
-    </form>
-    <p style="text-align: center; font-size: 11px; margin-top: 15px; color: #879188;">
-      Don't have an account? <button type="button" id="switchToRegister" style="border: 0; background: transparent; color: var(--green); font-weight: 700; cursor: pointer; text-decoration: underline;">Register here</button>
-    </p>
+      <form id="userLoginForm">
+        <div style="margin-bottom: 15px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Email or Username</label>
+          <input type="text" id="loginEmail" required placeholder="buyer@anihan.ph or farmer email" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        </div>
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Password</label>
+          <div class="password-field-group">
+            <input type="password" id="loginPassword" required placeholder="Enter password" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+            <button type="button" class="password-toggle-btn" data-target="loginPassword" aria-label="Show password" title="Show password"></button>
+          </div>
+        </div>
+        <button type="submit" class="checkout-button">Login as User <span>→</span></button>
+      </form>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; font-size: 11px;">
+        <span style="color: #879188;">New user? <button type="button" id="switchToRegister" style="border: 0; background: transparent; color: var(--green); font-weight: 700; cursor: pointer; text-decoration: underline;">Create account</button></span>
+        <button type="button" id="switchToAdminPortal" style="border: 0; background: transparent; color: #b45309; font-weight: 700; cursor: pointer; text-decoration: underline;">Admin Portal 🔐</button>
+      </div>
+    </div>
+
+    <!-- Admin Login Form (Separate) -->
+    <div id="adminLoginContainer" style="display: none;">
+      <div class="login-quick-creds" style="background: #fef8ee; border-color: #fde68a;">
+        <strong style="display: block; margin-bottom: 5px; color: #92400e;">Administrator Credentials:</strong>
+        <div style="font-size: 11px; color: #78350f;">
+          Username / Email: <code>admin@anihan.ph</code> or <code>admin</code><br>
+          Password: <code>anihan2024admin</code>
+        </div>
+      </div>
+      <form id="adminModalLoginForm">
+        <div style="margin-bottom: 15px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email or Username</label>
+          <input type="text" id="adminModalEmail" required placeholder="admin@anihan.ph or admin" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        </div>
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Password</label>
+          <div class="password-field-group">
+            <input type="password" id="adminModalPassword" required placeholder="anihan2024admin" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+            <button type="button" class="password-toggle-btn" data-target="adminModalPassword" aria-label="Show password" title="Show password"></button>
+          </div>
+        </div>
+        <button type="submit" class="checkout-button" style="background: #174b35;">Access Admin Control Center <span>→</span></button>
+      </form>
+      <p style="text-align: center; font-size: 11px; margin-top: 15px; color: #879188;">
+        Regular customer or farmer? <button type="button" id="switchToUserLogin" style="border: 0; background: transparent; color: var(--green); font-weight: 700; cursor: pointer; text-decoration: underline;">Switch to User Login</button>
+      </p>
+    </div>
   </dialog>
 
   <!-- User Registration Dialog -->
@@ -722,7 +869,7 @@
     <form id="addProductForm">
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Product Name *</label>
-        <input type="text" id="addProductName" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <input type="text" id="addProductName" required placeholder="e.g., Sweet Carabao Mangoes" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Category *</label>
@@ -736,41 +883,89 @@
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Price *</label>
-          <input type="number" id="addProductPrice" min="0" step="0.01" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Price (₱) *</label>
+          <input type="number" id="addProductPrice" min="0" step="0.01" required placeholder="0.00" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
         </div>
         <div>
           <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Unit *</label>
-          <input type="text" id="addProductUnit" required placeholder="e.g., kg, bunch" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <select id="addProductUnit" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+            <option value="kg">kg (Kilogram)</option>
+            <option value="bunch">bunch (Tali / Bunch)</option>
+            <option value="piece">piece (Pirasong Buo)</option>
+            <option value="saba bundle">saba bundle (Saba Bundle)</option>
+            <option value="sack">sack (Kaban / Sack)</option>
+            <option value="tray">tray (Tray - 30 pcs)</option>
+            <option value="pack">pack (Pouch / Pack)</option>
+            <option value="kaing">kaing (Kaing / Basket)</option>
+          </select>
         </div>
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Stock *</label>
-        <input type="number" id="addProductStock" min="0" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <input type="number" id="addProductStock" min="0" required placeholder="Available stock count" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Farmer Name *</label>
-        <input type="text" id="addProductFarmer" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <select id="addProductFarmer" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <option value="Juan Dela Cruz">Juan Dela Cruz (Calapan)</option>
+          <option value="Maria Santos">Maria Santos (Victoria)</option>
+          <option value="Pedro Ramos">Pedro Ramos (Naujan)</option>
+        </select>
       </div>
       <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Origin *</label>
-        <input type="text" id="addProductOrigin" required placeholder="e.g., Calapan, Oriental Mindoro" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Origin / Farm Location *</label>
+        <select id="addProductOrigin" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <option value="Calapan, Oriental Mindoro">Calapan, Oriental Mindoro</option>
+          <option value="Victoria, Oriental Mindoro">Victoria, Oriental Mindoro</option>
+          <option value="Naujan, Oriental Mindoro">Naujan, Oriental Mindoro</option>
+          <option value="Mamburao, Occidental Mindoro">Mamburao, Occidental Mindoro</option>
+          <option value="Paluan, Occidental Mindoro">Paluan, Occidental Mindoro</option>
+          <option value="Santa Cruz, Occidental Mindoro">Santa Cruz, Occidental Mindoro</option>
+          <option value="Sablayan, Occidental Mindoro">Sablayan, Occidental Mindoro</option>
+          <option value="San Jose, Occidental Mindoro">San Jose, Occidental Mindoro</option>
+          <option value="Pola, Oriental Mindoro">Pola, Oriental Mindoro</option>
+          <option value="Pinamalayan, Oriental Mindoro">Pinamalayan, Oriental Mindoro</option>
+        </select>
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Tag *</label>
-        <input type="text" id="addProductTag" required placeholder="e.g., Farm fresh, Organic" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <select id="addProductTag" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <option value="Farm fresh">Farm fresh</option>
+          <option value="Freshly picked">Freshly picked</option>
+          <option value="Organic">Organic</option>
+          <option value="Seasonal favorite">Seasonal favorite</option>
+          <option value="Locally milled">Locally milled</option>
+          <option value="Harvest today">Harvest today</option>
+          <option value="Kitchen essential">Kitchen essential</option>
+          <option value="Sweet & juicy">Sweet & juicy</option>
+          <option value="Premium quality">Premium quality</option>
+          <option value="Direct from farm">Direct from farm</option>
+        </select>
       </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Emoji * (1-2 characters)</label>
-        <input type="text" id="addProductEmoji" required maxlength="2" placeholder="🥬" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-      </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Image URL *</label>
-        <input type="url" id="addProductImage" required placeholder="https://..." style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+      <!-- Picture Selection: File Upload + Presets (Emoji Removed) -->
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Product Picture *</label>
+        <input type="hidden" id="addProductImage" required>
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+          <input type="file" id="addProductFileInput" accept="image/*" style="display: none;">
+          <button type="button" class="admin-switch" id="addProductUploadBtn" style="border: 1px solid var(--green); background: #eaf5ec; color: var(--green); padding: 9px 13px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+            📷 Choose Photo from Computer
+          </button>
+          <span style="font-size: 11px; color: #879188;">or pick a preset harvest photo:</span>
+        </div>
+        <div id="addProductPreviewWrap" style="display: none; align-items: center; gap: 12px; padding: 10px; background: #f8f9f5; border: 1px solid #e5e8df; border-radius: 8px; margin-bottom: 10px;">
+          <img id="addProductPreview" src="" alt="Preview" style="width: 50px; height: 50px; border-radius: 6px; object-fit: cover;">
+          <div style="flex: 1;">
+            <div id="addProductFileName" style="font-size: 11px; font-weight: 700; color: #315a3b;">Photo selected</div>
+            <div style="font-size: 9px; color: #48804f;">✓ Image ready</div>
+          </div>
+          <button type="button" id="addProductRemoveImg" style="border: 0; background: #fee2e2; color: #b91c1c; padding: 4px 8px; border-radius: 4px; font-size: 10px; cursor: pointer;">Remove</button>
+        </div>
+        <div class="photo-presets-grid" id="addProductPresets"></div>
       </div>
       <div style="margin-bottom: 20px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Description *</label>
-        <textarea id="addProductDescription" required rows="2" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px; resize: vertical;"></textarea>
+        <textarea id="addProductDescription" required rows="2" placeholder="Brief details about harvest freshness..." style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px; resize: vertical;"></textarea>
       </div>
       <button type="submit" class="checkout-button">Add Product <span>→</span></button>
     </form>
@@ -799,12 +994,21 @@
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Price *</label>
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Price (₱) *</label>
           <input type="number" id="editProductPrice" min="0" step="0.01" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
         </div>
         <div>
           <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Unit *</label>
-          <input type="text" id="editProductUnit" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <select id="editProductUnit" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+            <option value="kg">kg (Kilogram)</option>
+            <option value="bunch">bunch (Tali / Bunch)</option>
+            <option value="piece">piece (Pirasong Buo)</option>
+            <option value="saba bundle">saba bundle (Saba Bundle)</option>
+            <option value="sack">sack (Kaban / Sack)</option>
+            <option value="tray">tray (Tray - 30 pcs)</option>
+            <option value="pack">pack (Pouch / Pack)</option>
+            <option value="kaing">kaing (Kaing / Basket)</option>
+          </select>
         </div>
       </div>
       <div style="margin-bottom: 12px;">
@@ -813,23 +1017,61 @@
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Farmer Name *</label>
-        <input type="text" id="editProductFarmer" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <select id="editProductFarmer" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <option value="Juan Dela Cruz">Juan Dela Cruz</option>
+          <option value="Maria Santos">Maria Santos</option>
+          <option value="Pedro Ramos">Pedro Ramos</option>
+        </select>
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Origin *</label>
-        <input type="text" id="editProductOrigin" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <select id="editProductOrigin" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <option value="Calapan, Oriental Mindoro">Calapan, Oriental Mindoro</option>
+          <option value="Victoria, Oriental Mindoro">Victoria, Oriental Mindoro</option>
+          <option value="Naujan, Oriental Mindoro">Naujan, Oriental Mindoro</option>
+          <option value="Mamburao, Occidental Mindoro">Mamburao, Occidental Mindoro</option>
+          <option value="Paluan, Occidental Mindoro">Paluan, Occidental Mindoro</option>
+          <option value="Santa Cruz, Occidental Mindoro">Santa Cruz, Occidental Mindoro</option>
+          <option value="Sablayan, Occidental Mindoro">Sablayan, Occidental Mindoro</option>
+          <option value="San Jose, Occidental Mindoro">San Jose, Occidental Mindoro</option>
+          <option value="Pola, Oriental Mindoro">Pola, Oriental Mindoro</option>
+          <option value="Pinamalayan, Oriental Mindoro">Pinamalayan, Oriental Mindoro</option>
+        </select>
       </div>
       <div style="margin-bottom: 12px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Tag *</label>
-        <input type="text" id="editProductTag" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <select id="editProductTag" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <option value="Farm fresh">Farm fresh</option>
+          <option value="Freshly picked">Freshly picked</option>
+          <option value="Organic">Organic</option>
+          <option value="Seasonal favorite">Seasonal favorite</option>
+          <option value="Locally milled">Locally milled</option>
+          <option value="Harvest today">Harvest today</option>
+          <option value="Kitchen essential">Kitchen essential</option>
+          <option value="Sweet & juicy">Sweet & juicy</option>
+          <option value="Premium quality">Premium quality</option>
+          <option value="Direct from farm">Direct from farm</option>
+        </select>
       </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Emoji *</label>
-        <input type="text" id="editProductEmoji" required maxlength="2" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-      </div>
-      <div style="margin-bottom: 12px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Image URL *</label>
-        <input type="url" id="editProductImage" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+      <!-- Picture Selection: File Upload + Presets (Emoji Removed) -->
+      <div style="margin-bottom: 14px;">
+        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Product Picture *</label>
+        <input type="hidden" id="editProductImage" required>
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+          <input type="file" id="editProductFileInput" accept="image/*" style="display: none;">
+          <button type="button" class="admin-switch" id="editProductUploadBtn" style="border: 1px solid var(--green); background: #eaf5ec; color: var(--green); padding: 9px 13px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">
+            📷 Change Picture from Computer
+          </button>
+          <span style="font-size: 11px; color: #879188;">or pick preset:</span>
+        </div>
+        <div id="editProductPreviewWrap" style="display: flex; align-items: center; gap: 12px; padding: 10px; background: #f8f9f5; border: 1px solid #e5e8df; border-radius: 8px; margin-bottom: 10px;">
+          <img id="editProductPreview" src="" alt="Preview" style="width: 50px; height: 50px; border-radius: 6px; object-fit: cover;">
+          <div style="flex: 1;">
+            <div id="editProductFileName" style="font-size: 11px; font-weight: 700; color: #315a3b;">Current photo</div>
+            <div style="font-size: 9px; color: #48804f;">✓ Ready</div>
+          </div>
+        </div>
+        <div class="photo-presets-grid" id="editProductPresets"></div>
       </div>
       <div style="margin-bottom: 20px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Description *</label>
@@ -839,21 +1081,23 @@
     </form>
   </dialog>
 
-  <!-- Delete Product Confirmation Dialog -->
-  <dialog id="deleteProductDialog" class="modal">
+  <!-- Archive Product Confirmation Dialog (Replaces Delete per user request) -->
+  <dialog id="archiveProductDialog" class="modal">
     <div class="modal-head">
-      <div><span class="eyebrow">CONFIRM DELETE</span><h2>Delete Product</h2></div>
-      <button class="close-modal" data-close="deleteProductDialog" aria-label="Close">×</button>
+      <div><span class="eyebrow">CONFIRM ARCHIVE</span><h2 id="archiveModalTitle">Archive Product</h2></div>
+      <button class="close-modal" data-close="archiveProductDialog" aria-label="Close">×</button>
     </div>
     <div style="padding: 10px 0 20px;">
-      <p style="font-size: 12px; color: #6f7c71; margin-bottom: 15px;">Are you sure you want to delete this product? This action cannot be undone.</p>
-      <div style="background: #fee; padding: 14px; border-radius: 10px; margin-bottom: 15px;">
-        <div style="font-weight: 700; font-size: 13px; color: #b91c1c;" id="deleteProductName"></div>
+      <p style="font-size: 12px; color: #6f7c71; margin-bottom: 15px;" id="archiveModalMsg">
+        Are you sure you want to archive this product? It will be safely hidden from shoppers and kept in your archive. It will <strong>NOT be lost</strong> and can be restored at any time.
+      </p>
+      <div style="background: #fef8ee; border: 1px solid #fde68a; padding: 14px; border-radius: 10px; margin-bottom: 15px;">
+        <div style="font-weight: 700; font-size: 13px; color: #92400e;" id="archiveProductName"></div>
       </div>
     </div>
     <div style="display: flex; gap: 10px;">
-      <button onclick="cancelDeleteProduct()" style="flex: 1; border: 1px solid var(--line); background: white; color: #6f7c71; padding: 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;">Cancel</button>
-      <button onclick="confirmDeleteProduct()" style="flex: 1; border: 0; background: #b91c1c; color: white; padding: 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;">Delete Product</button>
+      <button onclick="cancelArchiveProduct()" style="flex: 1; border: 1px solid var(--line); background: white; color: #6f7c71; padding: 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;">Cancel</button>
+      <button onclick="confirmArchiveProduct()" id="archiveConfirmBtn" style="flex: 1; border: 0; background: #d97706; color: white; padding: 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;">📦 Archive Product</button>
     </div>
   </dialog>
   

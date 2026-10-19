@@ -180,11 +180,24 @@ export function initDatabase() {
 
 /**
  * Get all products from localStorage
+ * @param {boolean} [includeArchived=false] - Whether to include archived products
  * @returns {Array} Array of product objects
  */
-export function getProducts() {
+export function getProducts(includeArchived = false) {
   const data = localStorage.getItem('anihan_products');
-  return data ? JSON.parse(data) : [];
+  const all = data ? JSON.parse(data) : [];
+  if (includeArchived) return all;
+  return all.filter(p => !p.archived);
+}
+
+/**
+ * Get all archived products
+ * @returns {Array} Array of archived products
+ */
+export function getArchivedProducts() {
+  const data = localStorage.getItem('anihan_products');
+  const all = data ? JSON.parse(data) : [];
+  return all.filter(p => p.archived === true);
 }
 
 /**
@@ -193,7 +206,8 @@ export function getProducts() {
  * @returns {Object} The added product
  */
 export function addProduct(productObj) {
-  const products = getProducts();
+  const products = getProducts(true);
+  productObj.archived = false;
   products.push(productObj);
   localStorage.setItem('anihan_products', JSON.stringify(products));
   return productObj;
@@ -206,7 +220,7 @@ export function addProduct(productObj) {
  * @returns {Object|null} Updated product or null if not found
  */
 export function updateProduct(id, updates) {
-  const products = getProducts();
+  const products = getProducts(true);
   const index = products.findIndex(p => p.id === id);
   if (index === -1) return null;
   
@@ -216,12 +230,44 @@ export function updateProduct(id, updates) {
 }
 
 /**
- * Delete a product by id
+ * Archive a product by id (soft archive, preserves item so it is not lost)
+ * @param {number} id - Product id to archive
+ * @returns {Object|null} Archived product or null
+ */
+export function archiveProduct(id) {
+  const products = getProducts(true);
+  const index = products.findIndex(p => p.id === id);
+  if (index === -1) return null;
+  
+  products[index].archived = true;
+  products[index].archivedAt = new Date().toISOString();
+  localStorage.setItem('anihan_products', JSON.stringify(products));
+  return products[index];
+}
+
+/**
+ * Restore an archived product by id
+ * @param {number} id - Product id to restore
+ * @returns {Object|null} Restored product or null
+ */
+export function restoreProduct(id) {
+  const products = getProducts(true);
+  const index = products.findIndex(p => p.id === id);
+  if (index === -1) return null;
+  
+  products[index].archived = false;
+  delete products[index].archivedAt;
+  localStorage.setItem('anihan_products', JSON.stringify(products));
+  return products[index];
+}
+
+/**
+ * Delete a product by id (permanent delete)
  * @param {number} id - Product id to delete
  * @returns {boolean} True if deleted, false if not found
  */
 export function deleteProduct(id) {
-  const products = getProducts();
+  const products = getProducts(true);
   const filtered = products.filter(p => p.id !== id);
   if (filtered.length === products.length) return false;
   
@@ -379,7 +425,7 @@ export function getUserOrders(userId) {
  * @returns {number} Next product ID
  */
 export function getNextProductId() {
-  const products = getProducts();
+  const products = getProducts(true);
   return Math.max(...products.map(p => p.id), 0) + 1;
 }
 
