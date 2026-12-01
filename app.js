@@ -11,8 +11,9 @@ import {
   restoreProduct,
   getArchivedProducts,
   deleteProduct, 
-  updateOrderStatus, 
-  updateProductStock, 
+  updateOrderStatus,
+  cancelOrder,
+  updateProductStock,
   getLowStockProducts, 
   getNextProductId, 
   updateUser, 
@@ -360,6 +361,10 @@ function formatOrderDate(isoDate) {
 /**
  * Render order history for current user
  */
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function renderOrderHistory() {
   const user = getCurrentUser();
   if (!user) return;
@@ -396,14 +401,29 @@ function renderOrderHistory() {
         <div class="order-card-items">
           <strong>${order.items.length} item${order.items.length > 1 ? 's' : ''}:</strong> ${itemsList}
         </div>
+        ${order.status === 'Cancelled' && order.cancelReason ? `<div class="order-cancel-reason">${order.cancelledBy === 'buyer' ? 'You cancelled this order' : 'Cancelled by admin'}: ${escapeHtml(order.cancelReason)}</div>` : ''}
         <div class="order-card-footer">
           <div class="order-card-total">${peso(order.total)}</div>
-          <button class="reorder-button" data-reorder="${order.id}">Reorder</button>
+          <div style="display:flex;gap:8px;">
+            ${order.status === 'Pending' ? `<button class="reorder-button buyer-cancel-btn" data-buyer-cancel="${order.id}">Cancel order</button>` : ''}
+            <button class="reorder-button" data-reorder="${order.id}">Reorder</button>
+          </div>
         </div>
       </div>
     `;
   }).join('');
   
+  // Buyers may cancel only while the order is still Pending
+  container.querySelectorAll('[data-buyer-cancel]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!confirm('Cancel this order? The items will be returned to stock.')) return;
+      const result = cancelOrder(btn.dataset.buyerCancel, 'Cancelled by buyer', 'buyer');
+      notify(result.success ? 'Order cancelled' : result.error);
+      renderOrderHistory();
+      renderProducts();
+    });
+  });
+
   // Add reorder button handlers
   container.querySelectorAll('[data-reorder]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -923,61 +943,81 @@ function getTimeAgo(isoDate) {
 }
 
 /**
- * Show status change confirmation modal
+ * Show the confirmation dialog for approving, delivering or cancelling an order
  * @param {string} orderId - Order ID
  * @param {string} oldStatus - Current status
- * @param {string} newStatus - New status to change to
- * @param {HTMLElement} dropdown - The dropdown element
+ * @param {string} newStatus - 'Processing' (approve), 'Delivered' or 'Cancelled'
  */
-function showStatusChangeConfirmation(orderId, oldStatus, newStatus, dropdown) {
+function showStatusChangeConfirmation(orderId, oldStatus, newStatus) {
   const modal = document.getElementById('statusChangeDialog');
+  const copy = {
+    Processing: ['APPROVE ORDER', 'Approve this order?', 'The farmer can now prepare it for delivery.', 'Approve'],
+    Delivered: ['MARK AS DELIVERED', 'Mark as delivered?', 'Confirm that the buyer already received the order.', 'Mark delivered'],
+    Cancelled: ['CANCEL ORDER', 'Cancel this order?', 'The buyer will see the reason you choose below.', 'Cancel order']
+  }[newStatus];
+
+  document.getElementById('orderActionEyebrow').textContent = copy[0];
+  document.getElementById('orderActionTitle').textContent = copy[1];
+  document.getElementById('orderActionText').textContent = copy[2];
+  document.getElementById('orderActionConfirmBtn').innerHTML = `${copy[3]} <span>→</span>`;
   document.getElementById('statusChangeOrderId').textContent = orderId;
   document.getElementById('statusChangeOld').textContent = oldStatus;
   document.getElementById('statusChangeNew').textContent = newStatus;
-  
-  // Store data for confirmation
+  document.getElementById('statusChangeNew').style.color = newStatus === 'Cancelled' ? '#dc2626' : 'var(--green)';
+  document.getElementById('cancelReasonBox').classList.toggle('hidden', newStatus !== 'Cancelled');
+  document.getElementById('cancelReasonInput').value = '';
+  document.getElementById('cancelReasonPreset').selectedIndex = 0;
+
   modal.dataset.orderId = orderId;
   modal.dataset.newStatus = newStatus;
-  modal.dataset.oldStatus = oldStatus;
-  modal.dataset.dropdownIndex = Array.from(document.querySelectorAll('.status-dropdown')).indexOf(dropdown);
-  
   modal.showModal();
 }
 
 /**
- * Confirm status change
+ * Confirm the order action (only admins can do this)
  */
 function confirmStatusChange() {
+  if (!isAdmin()) {
+    notify('Admin access required');
+    return;
+  }
   const modal = document.getElementById('statusChangeDialog');
   const orderId = modal.dataset.orderId;
   const newStatus = modal.dataset.newStatus;
-  
-  const result = updateOrderStatus(orderId, newStatus);
-  
-  if (result) {
-    notify(`Order ${orderId} status updated to ${newStatus}`);
-    modal.close();
-    loadAdminData(); // Refresh both order tables
+
+  if (newStatus === 'Cancelled') {
+    const preset = document.getElementById('cancelReasonPreset').value;
+    const note = document.getElementById('cancelReasonInput').value.trim();
+    if (preset === 'Other' && !note) {
+      notify('Please write the reason for cancelling');
+      return;
+    }
+    const reason = note ? (preset === 'Other' ? note : `${preset} - ${note}`) : preset;
+    const result = cancelOrder(orderId, reason, 'admin');
+    if (!result.success) {
+      notify(result.error);
+      return;
+    }
+    notify(`Order ${orderId} cancelled. Stock returned.`);
   } else {
-    notify('Failed to update order status');
+    const result = updateOrderStatus(orderId, newStatus);
+    if (!result) {
+      notify('Failed to update order status');
+      return;
+    }
+    notify(newStatus === 'Processing' ? `Order ${orderId} approved` : `Order ${orderId} marked as delivered`);
   }
+
+  modal.close();
+  loadAdminData();
+  renderProducts();
 }
 
 /**
- * Cancel status change
+ * Close the dialog without changing anything
  */
 function cancelStatusChange() {
-  const modal = document.getElementById('statusChangeDialog');
-  const dropdownIndex = parseInt(modal.dataset.dropdownIndex);
-  const oldStatus = modal.dataset.oldStatus;
-  
-  // Revert dropdown to original status
-  const dropdowns = document.querySelectorAll('.status-dropdown');
-  if (dropdowns[dropdownIndex]) {
-    dropdowns[dropdownIndex].value = oldStatus;
-  }
-  
-  modal.close();
+  document.getElementById('statusChangeDialog').close();
 }
 
 // Make status change functions global for onclick handlers
@@ -1393,42 +1433,45 @@ function loadAdminData() {
     ).join("");
   }
   
-  // All orders with status dropdown
+  // All orders with Approve / Cancel action buttons
   const ordersTableEl = document.getElementById("ordersTable");
   if (ordersTableEl) {
-    ordersTableEl.innerHTML = orders.slice().reverse().map(o=>{
-      const timeAgo = o.updatedAt && o.status !== 'Pending' ? `<small style="display:block;font-size:9px;color:#89938a;margin-top:3px;">Updated ${getTimeAgo(o.updatedAt)}</small>` : '';
-      return `<tr>
-        <td class="order-id">${o.id}</td>
-        <td>${o.userName}</td>
-        <td>${o.items.length} items</td>
-        <td>${peso(o.total)}</td>
-        <td>
-          <select class="status-dropdown status ${o.status.toLowerCase()}" data-order-id="${o.id}" data-current-status="${o.status}">
-            <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
-            <option value="Processing" ${o.status==='Processing'?'selected':''}>Processing</option>
-            <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
-            <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
-          </select>
-          ${timeAgo}
-        </td>
-      </tr>`;
-    }).join("");
-    
-    // Add event listeners to status dropdowns
-    document.querySelectorAll('.status-dropdown').forEach(dropdown => {
-      dropdown.addEventListener('change', (e) => {
-        const orderId = e.target.dataset.orderId;
-        const oldStatus = e.target.dataset.currentStatus;
-        const newStatus = e.target.value;
-        
-        if (oldStatus !== newStatus) {
-          showStatusChangeConfirmation(orderId, oldStatus, newStatus, e.target);
+    if (orders.length === 0) {
+      ordersTableEl.innerHTML = `<tr><td colspan="6"><div class="empty-state"><strong>No orders yet</strong>Orders placed by buyers will appear here.</div></td></tr>`;
+    } else {
+      ordersTableEl.innerHTML = orders.slice().reverse().map(o => {
+        const timeAgo = o.updatedAt && o.status !== 'Pending' ? `<small style="display:block;font-size:9px;color:#89938a;margin-top:3px;">Updated ${getTimeAgo(o.updatedAt)}</small>` : '';
+        const reason = o.status === 'Cancelled' && o.cancelReason
+          ? `<small class="cancel-note">${o.cancelledBy === 'buyer' ? 'Buyer cancelled' : 'Reason'}: ${escapeHtml(o.cancelReason)}</small>` : '';
+        let actions = '<span class="order-done">—</span>';
+        if (o.status === 'Pending') {
+          actions = `<div class="order-actions">
+            <button class="order-btn approve" data-order-action="Processing" data-order-id="${o.id}">✓ Approve</button>
+            <button class="order-btn cancel" data-order-action="Cancelled" data-order-id="${o.id}">✕ Cancel</button></div>`;
+        } else if (o.status === 'Processing') {
+          actions = `<div class="order-actions">
+            <button class="order-btn deliver" data-order-action="Delivered" data-order-id="${o.id}">🚚 Delivered</button>
+            <button class="order-btn cancel" data-order-action="Cancelled" data-order-id="${o.id}">✕ Cancel</button></div>`;
         }
+        return `<tr>
+          <td class="order-id">${o.id}</td>
+          <td>${escapeHtml(o.userName)}</td>
+          <td>${o.items.length} items</td>
+          <td>${peso(o.total)}</td>
+          <td><span class="status ${o.status.toLowerCase()}">${o.status}</span>${timeAgo}${reason}</td>
+          <td>${actions}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    ordersTableEl.querySelectorAll('[data-order-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const order = getOrders().find(o => o.id === btn.dataset.orderId);
+        if (order) showStatusChangeConfirmation(order.id, order.status, btn.dataset.orderAction);
       });
     });
   }
-  
+
   // Render products table with archiving support
   renderAdminProductsTable();
   

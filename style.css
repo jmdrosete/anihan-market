@@ -339,3 +339,14 @@
     grid-template-columns: 1fr;
   }
 }
+/* Admin order actions */
+.order-actions{display:flex;gap:6px;flex-wrap:wrap}
+.order-btn{border:0;border-radius:8px;padding:8px 12px;font:700 11px 'DM Sans',sans-serif;cursor:pointer;transition:transform .15s,opacity .15s;white-space:nowrap}
+.order-btn:hover{transform:translateY(-1px);opacity:.92}
+.order-btn.approve{background:#174b35;color:#fff}
+.order-btn.deliver{background:#0284c7;color:#fff}
+.order-btn.cancel{background:#fee2e2;color:#b91c1c}
+.order-done{color:#a3ada5}
+.cancel-note{display:block;font-size:10px;color:#b91c1c;margin-top:4px;max-width:200px;line-height:1.4}
+.order-cancel-reason{font-size:11px;color:#b91c1c;background:#fef2f2;border-radius:8px;padding:8px 10px;margin:8px 0}
+.buyer-cancel-btn{background:#fee2e2!important;color:#b91c1c!important}

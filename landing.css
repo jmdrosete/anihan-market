@@ -640,3 +640,272 @@
   align-items: center;
   gap: 4px;
 }
+
+/* ========================================
+   GSAP LANDING UPGRADE
+   ======================================== */
+
+/* Hero with parallax image layer */
+.landing-hero {
+  background: linear-gradient(135deg, rgba(23, 75, 53, 0.94) 0%, rgba(14, 46, 32, 0.97) 100%);
+  isolation: isolate;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgba(10, 36, 25, 0.92) 12%, rgba(14, 46, 32, 0.62) 60%, rgba(14, 46, 32, 0.35) 100%);
+}
+.hero-bg img {
+  width: 100%;
+  height: 118%;
+  object-fit: cover;
+  display: block;
+  will-change: transform;
+}
+.landing-hero h1 br { display: none; }
+.hero-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.hero-line > * { display: inline-block; will-change: transform; }
+
+.hero-chip {
+  position: absolute;
+  z-index: 2;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+.hero-chip-a { right: 9%; top: 16%; }
+.hero-chip-b { right: 16%; top: 46%; }
+.hero-chip-c { right: 6%; bottom: 16%; background: rgba(245, 194, 110, 0.9); color: #174b35; border-color: transparent; }
+
+/* Marquee */
+.marquee {
+  overflow: hidden;
+  margin: 0 -9vw 12px;
+  padding: 18px 0;
+  background: #174b35;
+  color: #f7dca9;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 14px 30px rgba(23, 75, 53, 0.18);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 28px;
+  font: 800 22px Manrope, sans-serif;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+  will-change: transform;
+}
+.marquee-track .dot { color: #f5c26e; font-size: 14px; align-self: center; }
+
+/* Farmers gallery (horizontal scroll on desktop) */
+.farmers-showcase {
+  margin: 56px -6.2vw 0;
+  background: #f1f5ee;
+  border-top: 1px solid #e1e7dc;
+  border-bottom: 1px solid #e1e7dc;
+}
+.farmers-pin {
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+  padding: 56px 0 40px;
+}
+.farmers-head { padding: 0 6.2vw; max-width: 760px; }
+.farmers-head h2 {
+  font: 800 clamp(30px, 4.2vw, 52px)/1.1 Manrope, sans-serif;
+  letter-spacing: -1.6px;
+  color: #183d2a;
+  margin: 12px 0 10px;
+}
+.farmers-head h2 em { font-family: Georgia, serif; font-weight: 400; color: #4f8a5e; }
+.farmers-head p { color: #5e6f62; font-size: 14px; margin: 0; }
+.farmers-track {
+  display: flex;
+  gap: 22px;
+  width: max-content;
+  padding: 0 6.2vw;
+  will-change: transform;
+}
+.fm-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(380px, 78vw);
+  height: min(500px, 58vh);
+  margin: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #cfdccb;
+  box-shadow: 0 18px 40px rgba(24, 55, 37, 0.14);
+}
+.fm-card img {
+  width: 125%;
+  height: 100%;
+  margin-left: -12.5%;
+  object-fit: cover;
+  display: block;
+}
+.fm-card figcaption {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 60px 20px 18px;
+  background: linear-gradient(0deg, rgba(10, 36, 25, 0.88) 0%, transparent 100%);
+  color: #fff;
+}
+.fm-card figcaption small { display: block; font-size: 11px; font-weight: 600; color: #f7dca9; margin-bottom: 4px; }
+.fm-card figcaption strong { font: 800 20px Manrope, sans-serif; letter-spacing: -0.5px; }
+.fm-card-cta {
+  background: #174b35;
+  color: #fff;
+  padding: 34px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.fm-card-cta h3 { font: 800 30px/1.1 Manrope, sans-serif; letter-spacing: -1px; margin: 0; color: #f5c26e; }
+.fm-card-cta p { color: #cfe0d3; font-size: 14px; line-height: 1.6; margin: 0 0 8px; }
+.farmers-progress {
+  height: 4px;
+  margin: 0 6.2vw;
+  border-radius: 4px;
+  background: rgba(23, 75, 53, 0.12);
+  overflow: hidden;
+}
+.farmers-progress span {
+  display: block;
+  height: 100%;
+  background: #174b35;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Roles and order flow */
+.landing-roles { padding: 64px 0 24px; }
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  perspective: 1000px;
+}
+.role-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 30px 26px;
+  transition: box-shadow 0.25s;
+}
+.role-card:hover { box-shadow: var(--shadow); }
+.role-card-hl { background: #174b35; color: #fff; border-color: #174b35; }
+.role-card-hl h3 { color: #f5c26e; }
+.role-card-hl li { color: #d5e5d9; }
+.role-emoji { font-size: 34px; margin-bottom: 14px; }
+.role-card h3 { font: 800 22px Manrope, sans-serif; letter-spacing: -0.6px; margin: 0 0 12px; color: #183d2a; }
+.role-card ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.role-card li { font-size: 13px; line-height: 1.5; color: #647368; }
+
+.order-flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 54px;
+  padding-top: 8px;
+}
+.flow-line {
+  position: absolute;
+  top: 29px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 3px;
+  background: #dfe8da;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.flow-line span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f5c26e, #4f8a5e);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.flow-step { position: relative; text-align: center; }
+.flow-step b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #174b35;
+  font: 800 16px Manrope, sans-serif;
+  color: #174b35;
+}
+.flow-step strong { display: block; font: 800 15px Manrope, sans-serif; color: #183d2a; }
+.flow-step small { display: block; font-size: 11px; color: #79867c; margin-top: 4px; }
+.flow-cancel b { border-color: #dc2626; color: #dc2626; }
+
+@media (max-width: 899px) {
+  .farmers-pin { min-height: auto; padding: 44px 0 28px; }
+  .farmers-track {
+    width: auto;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 14px;
+  }
+  .fm-card { scroll-snap-align: center; height: 440px; }
+  .farmers-progress { display: none; }
+  .hero-chip { display: none; }
+  .roles-grid { grid-template-columns: 1fr; }
+  .order-flow { grid-template-columns: 1fr 1fr; row-gap: 28px; }
+  .flow-line { display: none; }
+  .marquee-track { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg img { height: 100%; }
+  .farmers-pin { min-height: auto; }
+  .farmers-track { width: auto; overflow-x: auto; }
+  .farmers-progress span, .flow-line span { transform: scaleX(1); }
+  .marquee-track { animation: none; }
+}
+
+/* Placeholder shown until a real farmer photo is added to images/farmers/ */
+.fm-empty {
+  background: linear-gradient(160deg, #cfe3c8 0%, #8fbf8a 55%, #4f8a5e 100%);
+}
+.fm-empty::before {
+  content: attr(data-emoji);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 60px;
+  font-size: 110px;
+  opacity: 0.9;
+}
+
+/* Full-bleed sections (marquee, gallery) must not create a horizontal scrollbar */
+#landingPage { overflow-x: clip; }

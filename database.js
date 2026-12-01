@@ -354,6 +354,41 @@ export function updateOrderStatus(orderId, newStatus) {
   return orders[index];
 }
 
+/**
+ * Cancel an order, record who cancelled it and why, and put the items back into stock.
+ * Only Pending or Processing orders can be cancelled.
+ * @param {string} orderId - Order id to cancel
+ * @param {string} reason - Reason for cancelling
+ * @param {string} cancelledBy - 'admin' or 'buyer'
+ * @returns {Object} { success, order } or { success: false, error }
+ */
+export function cancelOrder(orderId, reason, cancelledBy = 'admin') {
+  const orders = getOrders();
+  const index = orders.findIndex(o => o.id === orderId);
+  if (index === -1) return { success: false, error: 'Order not found' };
+
+  const order = orders[index];
+  if (order.status !== 'Pending' && order.status !== 'Processing') {
+    return { success: false, error: `A ${order.status} order cannot be cancelled` };
+  }
+
+  // Restore stock. Read the raw list so archived products are kept and restored too.
+  const products = JSON.parse(localStorage.getItem('anihan_products') || '[]');
+  (order.items || []).forEach(item => {
+    const product = products.find(p => p.id === item.productId);
+    if (product) product.stock = (Number(product.stock) || 0) + (Number(item.quantity) || 0);
+  });
+  localStorage.setItem('anihan_products', JSON.stringify(products));
+
+  order.status = 'Cancelled';
+  order.cancelReason = (reason || '').trim() || 'No reason given';
+  order.cancelledBy = cancelledBy;
+  order.updatedAt = new Date().toISOString();
+  orders[index] = order;
+  localStorage.setItem('anihan_orders', JSON.stringify(orders));
+  return { success: true, order };
+}
+
 // ========================================
 // USER CRUD OPERATIONS
 // ========================================

@@ -34,9 +34,15 @@
 
       <!-- Hero Section -->
       <section class="landing-hero">
+        <div class="hero-bg" aria-hidden="true">
+          <img src="images/farmers/hero.jpg" data-fallback="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1800&q=80" onerror="this.onerror=null;this.src=this.dataset.fallback" alt="">
+        </div>
+        <div class="hero-chip hero-chip-a" aria-hidden="true">🌾 Palay · Sablayan</div>
+        <div class="hero-chip hero-chip-b" aria-hidden="true">🥭 Mangga · Calintaan</div>
+        <div class="hero-chip hero-chip-c" aria-hidden="true">💚 90% sa magsasaka</div>
         <div class="landing-hero-content">
-          <span class="landing-hero-badge"><span class="live-dot"></span> DIRECT FROM ORIENTAL & OCCIDENTAL MINDORO FARMS</span>
-          <h1>Fresh Harvest from<br><em>Mindoro Fields</em></h1>
+          <span class="landing-hero-badge"><span class="live-dot"></span> DIRECT FROM OCCIDENTAL MINDORO FARMS</span>
+          <h1><span class="hero-line"><span>Fresh Harvest from</span></span><br><span class="hero-line"><em>Mindoro Fields</em></span></h1>
           <p class="landing-hero-subtitle">Connecting families and businesses directly with verified local growers in Mamburao, Paluan, Santa Cruz, Sablayan, Calapan, Victoria, and Naujan. Dawn harvests, transparent pricing, and guaranteed 90% direct farmer earnings.</p>
           <div class="landing-hero-ctas">
             <button class="cta-button cta-primary" id="heroLoginBtn">Start Shopping <span>↘</span></button>
@@ -49,6 +55,57 @@
             <span>🚚 Fast Doorstep Delivery</span>
             <span>✓ Verified Safe & Fresh</span>
           </div>
+        </div>
+      </section>
+
+      <!-- Marquee -->
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Mamburao</span><span class="dot">✦</span><span>Paluan</span><span class="dot">✦</span><span>Abra de Ilog</span><span class="dot">✦</span><span>Santa Cruz</span><span class="dot">✦</span><span>Sablayan</span><span class="dot">✦</span><span>Calintaan</span><span class="dot">✦</span><span>Rizal</span><span class="dot">✦</span><span>San Jose</span><span class="dot">✦</span><span>Magsaysay</span><span class="dot">✦</span>
+          <span>Mamburao</span><span class="dot">✦</span><span>Paluan</span><span class="dot">✦</span><span>Abra de Ilog</span><span class="dot">✦</span><span>Santa Cruz</span><span class="dot">✦</span><span>Sablayan</span><span class="dot">✦</span><span>Calintaan</span><span class="dot">✦</span><span>Rizal</span><span class="dot">✦</span><span>San Jose</span><span class="dot">✦</span><span>Magsaysay</span><span class="dot">✦</span>
+        </div>
+      </div>
+
+      <!-- Occidental Mindoro Farmers Gallery (horizontal scroll with GSAP) -->
+      <section class="farmers-showcase" id="about">
+        <div class="farmers-pin">
+          <div class="farmers-head">
+            <span class="eyebrow"><span class="eyebrow-line"></span> MGA MAGSASAKA NG OCCIDENTAL MINDORO</span>
+            <h2>Ang kamay sa likod ng <em>bawat ani</em><span class="heading-period">.</span></h2>
+            <p>Mag-scroll para makilala ang mga magsasaka ng Sablayan, Mamburao, Paluan at iba pang bayan.</p>
+          </div>
+          <div class="farmers-track">
+            <figure class="fm-card fm-empty" data-emoji="🌾">
+              <img src="images/farmers/farmer-1.jpg" onload="this.parentElement.classList.remove('fm-empty')" onerror="this.remove()" alt="Magsasaka ng palay sa Sablayan, Occidental Mindoro" loading="lazy">
+              <figcaption><small>📍 Sablayan</small><strong>Magsasaka ng Palay</strong></figcaption>
+            </figure>
+            <figure class="fm-card fm-empty" data-emoji="🌽">
+              <img src="images/farmers/farmer-2.jpg" onload="this.parentElement.classList.remove('fm-empty')" onerror="this.remove()" alt="Magsasaka ng mais sa Mamburao, Occidental Mindoro" loading="lazy">
+              <figcaption><small>📍 Mamburao</small><strong>Magsasaka ng Mais</strong></figcaption>
+            </figure>
+            <figure class="fm-card fm-empty" data-emoji="🍌">
+              <img src="images/farmers/farmer-3.jpg" onload="this.parentElement.classList.remove('fm-empty')" onerror="this.remove()" alt="Magsasaka ng saging sa Paluan, Occidental Mindoro" loading="lazy">
+              <figcaption><small>📍 Paluan</small><strong>Magsasaka ng Saging</strong></figcaption>
+            </figure>
+            <figure class="fm-card fm-empty" data-emoji="🥬">
+              <img src="images/farmers/farmer-4.jpg" onload="this.parentElement.classList.remove('fm-empty')" onerror="this.remove()" alt="Magsasaka ng gulay sa Santa Cruz, Occidental Mindoro" loading="lazy">
+              <figcaption><small>📍 Santa Cruz</small><strong>Magsasaka ng Gulay</strong></figcaption>
+            </figure>
+            <figure class="fm-card fm-empty" data-emoji="🥥">
+              <img src="images/farmers/farmer-5.jpg" onload="this.parentElement.classList.remove('fm-empty')" onerror="this.remove()" alt="Magsasaka ng niyog sa Abra de Ilog, Occidental Mindoro" loading="lazy">
+              <figcaption><small>📍 Abra de Ilog</small><strong>Magsasaka ng Niyog</strong></figcaption>
+            </figure>
+            <figure class="fm-card fm-empty" data-emoji="🥭">
+              <img src="images/farmers/farmer-6.jpg" onload="this.parentElement.classList.remove('fm-empty')" onerror="this.remove()" alt="Magsasaka ng mangga sa Calintaan, Occidental Mindoro" loading="lazy">
+              <figcaption><small>📍 Calintaan</small><strong>Magsasaka ng Mangga</strong></figcaption>
+            </figure>
+            <div class="fm-card fm-card-cta">
+              <h3>Magsasaka ka ba?</h3>
+              <p>Mag-sign up bilang Farmer, ilista ang ani mo, at ikaw ang magtatakda ng presyo.</p>
+              <button class="cta-button cta-primary" id="farmerJoinBtn">Sumali Bilang Farmer <span>→</span></button>
+            </div>
+          </div>
+          <div class="farmers-progress" aria-hidden="true"><span></span></div>
         </div>
       </section>
 
@@ -80,6 +137,39 @@
             <h3>Doorstep Provincial Delivery</h3>
             <p>Dedicated local couriers serving Mamburao, Paluan, Santa Cruz, Sablayan, and neighboring towns.</p>
           </div>
+        </div>
+      </section>
+
+      <!-- Roles and order flow -->
+      <section class="landing-roles">
+        <div class="landing-section-header">
+          <span class="eyebrow"><span class="eyebrow-line"></span> TATLONG ACCOUNT, TATLONG PAPEL</span>
+          <h2>Sino ka sa Anihan Market<span class="heading-period">?</span></h2>
+          <p>Hiwalay ang account ng Buyer, Farmer at Admin, kaya malinaw kung sino ang gumagawa ng ano.</p>
+        </div>
+        <div class="roles-grid">
+          <article class="role-card">
+            <div class="role-emoji">🛒</div>
+            <h3>Buyer</h3>
+            <ul><li>Mag-browse at mag-search ng ani</li><li>Mag-checkout at mag-cancel habang Pending</li><li>Subaybayan ang order</li></ul>
+          </article>
+          <article class="role-card role-card-hl">
+            <div class="role-emoji">👨‍🌾</div>
+            <h3>Farmer</h3>
+            <ul><li>Mag-post ng sariling produkto at presyo</li><li>Hintayin ang approval ng admin</li><li>Tingnan ang benta at kita</li></ul>
+          </article>
+          <article class="role-card">
+            <div class="role-emoji">🛡️</div>
+            <h3>Admin</h3>
+            <ul><li>Mag-approve ng farmer at produkto</li><li>Baguhin o i-cancel ang mga order</li><li>Bantayan ang stock at users</li></ul>
+          </article>
+        </div>
+        <div class="order-flow" aria-label="Daloy ng order">
+          <div class="flow-line"><span></span></div>
+          <div class="flow-step"><b>1</b><strong>Pending</strong><small>Nag-checkout ang buyer</small></div>
+          <div class="flow-step"><b>2</b><strong>Processing</strong><small>Inaprubahan ng admin</small></div>
+          <div class="flow-step"><b>3</b><strong>Delivered</strong><small>Natanggap na ng buyer</small></div>
+          <div class="flow-step flow-cancel"><b>✕</b><strong>Cancelled</strong><small>Ibinabalik ang stock</small></div>
         </div>
       </section>
 
@@ -228,19 +318,19 @@
       <!-- Stats Bar -->
       <section class="landing-stats">
         <div class="stat-item">
-          <div class="stat-number">50+</div>
+          <div class="stat-number" data-count="50" data-suffix="+">50+</div>
           <div class="stat-label">Verified Farmers</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">20+</div>
+          <div class="stat-number" data-count="20" data-suffix="+">20+</div>
           <div class="stat-label">Fresh Daily Harvests</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">90%</div>
+          <div class="stat-number" data-count="90" data-suffix="%">90%</div>
           <div class="stat-label">Direct Farmer Payout</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">7</div>
+          <div class="stat-number" data-count="7" data-suffix="">7</div>
           <div class="stat-label">Mindoro Municipalities</div>
         </div>
       </section>
@@ -484,7 +574,7 @@
       </section>
 
       <!-- Orders Panel -->
-      <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Sample order records for the prototype.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
+      <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Sample order records for the prototype.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
 
       <!-- Pending Approvals Panel -->
       <section id="adminPending" class="admin-panel hidden">
@@ -975,14 +1065,14 @@
     </div>
   </dialog>
 
-  <!-- Status Change Confirmation Dialog -->
+  <!-- Order Action Dialog (Approve / Deliver / Cancel) -->
   <dialog id="statusChangeDialog" class="modal">
     <div class="modal-head">
-      <div><span class="eyebrow">CONFIRM ACTION</span><h2>Update Order Status</h2></div>
+      <div><span class="eyebrow" id="orderActionEyebrow">CONFIRM ACTION</span><h2 id="orderActionTitle">Update Order</h2></div>
       <button class="close-modal" data-close="statusChangeDialog" aria-label="Close">×</button>
     </div>
     <div style="padding: 10px 0 20px;">
-      <p style="font-size: 12px; color: #6f7c71; margin-bottom: 15px;">Are you sure you want to change the status of this order?</p>
+      <p id="orderActionText" style="font-size: 12px; color: #6f7c71; margin-bottom: 15px;"></p>
       <div style="background: #f8f9f5; padding: 14px; border-radius: 10px; margin-bottom: 15px;">
         <div style="font-size: 11px; color: #879188; margin-bottom: 8px;">Order ID</div>
         <div style="font-weight: 700; font-size: 13px; color: #315a3b;" id="statusChangeOrderId"></div>
@@ -993,10 +1083,22 @@
           <span id="statusChangeNew" style="font-weight: 700; color: var(--green);"></span>
         </div>
       </div>
+      <div id="cancelReasonBox" class="hidden">
+        <label for="cancelReasonInput" style="display:block;font-size:11px;font-weight:700;color:#6f7c71;margin-bottom:6px;">Reason for cancelling</label>
+        <select id="cancelReasonPreset" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;margin-bottom:8px;">
+          <option value="Out of stock">Out of stock</option>
+          <option value="Farmer unavailable">Farmer unavailable</option>
+          <option value="Cannot deliver to address">Cannot deliver to address</option>
+          <option value="Payment or contact issue">Payment or contact issue</option>
+          <option value="Other">Other (write below)</option>
+        </select>
+        <textarea id="cancelReasonInput" rows="2" maxlength="200" placeholder="Optional note for the buyer" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;font-family:inherit;box-sizing:border-box;"></textarea>
+        <p style="font-size:10px;color:#879188;margin:6px 0 0;">The items will be returned to stock.</p>
+      </div>
     </div>
     <div style="display: flex; gap: 10px;">
-      <button onclick="cancelStatusChange()" style="flex: 1; border: 1px solid var(--line); background: white; color: #6f7c71; padding: 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;">Cancel</button>
-      <button onclick="confirmStatusChange()" class="checkout-button" style="flex: 1; margin: 0; justify-content: center;">Confirm <span>→</span></button>
+      <button onclick="cancelStatusChange()" style="flex: 1; border: 1px solid var(--line); background: white; color: #6f7c71; padding: 12px; border-radius: 10px; font-size: 11px; font-weight: 700; cursor: pointer;">Back</button>
+      <button onclick="confirmStatusChange()" id="orderActionConfirmBtn" class="checkout-button" style="flex: 1; margin: 0; justify-content: center;">Confirm <span>→</span></button>
     </div>
   </dialog>
 
@@ -1241,6 +1343,9 @@
     </div>
   </dialog>
   
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="landing.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
