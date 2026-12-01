@@ -1,28 +1,33 @@
 // auth.js - Authentication system for Anihan Market
-// Handles user registration, login, logout, session management, and admin authentication
+// Handles user registration, login, logout, session management, and admin authentication.
+// There are NO built-in or demo accounts: every account is created by a real person.
 
-import { 
-  getUsers, 
-  addUser, 
-  findUserByEmail, 
-  getSession, 
-  setSession, 
-  clearSession 
+import {
+  getUsers,
+  addUser,
+  findUserByEmail,
+  getSession,
+  setSession,
+  clearSession
 } from './database.js';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_ADMIN_PASSWORD_LENGTH = 8;
+
 // ========================================
-// PASSWORD HASHING (DEMO ONLY)
+// PASSWORD HASHING
 // ========================================
 
 /**
  * Hash a password using btoa (Base64 encoding)
- * DEMO ONLY: btoa is NOT secure for production. Use bcrypt or similar server-side.
+ * NOTE: btoa is NOT secure. This is a front-end only project; a real deployment must hash
+ * passwords on a server (bcrypt/argon2).
  * @param {string} plaintext - Plain text password
  * @returns {string} Base64 encoded password
  */
 export function hashPassword(plaintext) {
-  // DEMO ONLY: btoa is NOT secure for production. Use bcrypt or similar server-side.
-  return btoa(plaintext);
+  return btoa(unescape(encodeURIComponent(plaintext)));
 }
 
 /**
@@ -32,206 +37,150 @@ export function hashPassword(plaintext) {
  * @returns {boolean} True if password matches
  */
 export function verifyPassword(plaintext, hash) {
-  return btoa(plaintext) === hash;
+  try {
+    return hashPassword(plaintext) === hash;
+  } catch (e) {
+    return false;
+  }
 }
 
 // ========================================
-// USER REGISTRATION
+// USER REGISTRATION (buyer or farmer only)
 // ========================================
 
 /**
- * Register a new user
- * @param {Object} userData - User data object
- * @param {string} userData.name - User's full name
- * @param {string} userData.email - User's email address
- * @param {string} userData.password - User's password (will be hashed)
- * @param {string} userData.phone - User's phone number
- * @param {string} userData.address - User's delivery address
+ * Register a new buyer or farmer account
  * @returns {Object} Success object with user data or error object
  */
 export function registerUser({ name, email, password, phone, address, role }) {
-  // Validate required fields
   if (!name || !email || !password || !phone || !address) {
-    return { 
-      success: false, 
-      error: 'All fields are required' 
-    };
+    return { success: false, error: 'All fields are required' };
   }
 
-  // Validate email format
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    return { 
-      success: false, 
-      error: 'Invalid email format' 
-    };
+  // Only buyers and farmers can sign up here. Admin accounts are created separately.
+  const safeRole = role === 'farmer' ? 'farmer' : 'buyer';
+
+  if (!EMAIL_REGEX.test(email.trim())) {
+    return { success: false, error: 'Invalid email format' };
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return { success: false, error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` };
+  }
+  if (findUserByEmail(email)) {
+    return { success: false, error: 'Email already registered' };
   }
 
-  // Check if email is already registered
-  const existingUser = findUserByEmail(email);
-  if (existingUser) {
-    return { 
-      success: false, 
-      error: 'Email already registered' 
-    };
-  }
-
-  // Hash password and create user
-  const passwordHash = hashPassword(password);
   const newUser = addUser({
-    name,
-    email,
-    passwordHash,
-    phone,
-    address,
-    role: role || 'buyer'
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    passwordHash: hashPassword(password),
+    phone: phone.trim(),
+    address: address.trim(),
+    role: safeRole
   });
 
-  return { 
-    success: true, 
-    user: newUser 
-  };
+  return { success: true, user: newUser };
 }
 
 // ========================================
-// USER LOGIN
+// USER LOGIN (buyer / farmer)
 // ========================================
 
+function toSession(user) {
+  return { id: user.id, name: user.name, email: user.email, role: user.role || 'buyer' };
+}
+
 /**
- * Login a user with email and password
- * @param {string} email - User's email
- * @param {string} password - User's password
+ * Login a buyer or farmer with email and password
  * @returns {Object} Success object with user data or error object
  */
 export function loginUser(email, password) {
   if (!email || !password) {
-    return { success: false, error: 'Please enter username/email and password' };
-  }
-  const cleanId = email.trim().toLowerCase();
-  const cleanPass = password.trim();
-
-  // Admin shortcut check (accepts username admin or email, and standard passwords)
-  if (cleanId === 'admin@anihan.ph' || cleanId === 'admin') {
-    if (cleanPass === 'anihan2024admin' || cleanPass === 'admin' || cleanPass === 'admin123') {
-      const adminSession = { id: 'admin', name: 'Administrator', email: 'admin@anihan.ph', role: 'admin' };
-      setSession(adminSession);
-      return { success: true, user: adminSession };
-    }
+    return { success: false, error: 'Please enter your email and password' };
   }
 
-  // Farmer demo shortcut check
-  if (cleanId === 'farmer@anihan.ph' || cleanId === 'farmer') {
-    if (cleanPass === 'farmer123' || cleanPass === 'farmer') {
-      const farmerSession = { id: 'farmer-demo', name: 'Pedro Ramos', email: 'farmer@anihan.ph', role: 'farmer' };
-      setSession(farmerSession);
-      return { success: true, user: farmerSession };
-    }
+  const user = findUserByEmail(email.trim());
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    return { success: false, error: 'Invalid email or password' };
   }
 
-  // Buyer demo shortcut check
-  if (cleanId === 'buyer@anihan.ph' || cleanId === 'buyer') {
-    if (cleanPass === 'buyer123' || cleanPass === 'buyer') {
-      const buyerSession = { id: 'buyer-demo', name: 'Maria Dela Cruz', email: 'buyer@anihan.ph', role: 'buyer' };
-      setSession(buyerSession);
-      return { success: true, user: buyerSession };
-    }
+  if (user.role === 'admin') {
+    return { success: false, error: 'This is an administrator account. Please use the Admin Portal.', useAdminPortal: true };
   }
 
-  // Find user by email or username in database
-  const user = findUserByEmail(cleanId);
-  
-  if (!user) {
-    return { 
-      success: false, 
-      error: 'Invalid username/email or password' 
-    };
-  }
-
-  // Verify password (also check plaintext match if stored without hash)
-  if (!verifyPassword(cleanPass, user.passwordHash) && cleanPass !== user.passwordHash) {
-    return { 
-      success: false, 
-      error: 'Invalid username/email or password' 
-    };
-  }
-
-  // Create session
-  const sessionData = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role || 'buyer'
-  };
-  
+  const sessionData = toSession(user);
   setSession(sessionData);
-
-  return { 
-    success: true, 
-    user: sessionData 
-  };
+  return { success: true, user: sessionData };
 }
 
 // ========================================
-// ADMIN LOGIN
+// ADMIN ACCOUNT
 // ========================================
 
 /**
- * Login as admin with hardcoded credentials
- * Hardcoded admin: admin@anihan.ph / anihan2024admin
- * @param {string} email - Admin email
- * @param {string} password - Admin password
+ * Check whether an administrator account has been created yet
+ * @returns {boolean}
+ */
+export function hasAdmin() {
+  return getUsers().some(u => u.role === 'admin');
+}
+
+/**
+ * Create the administrator account. Allowed only once, while no admin exists.
+ * The creator is signed in straight away.
+ * @returns {Object} Success object with user data or error object
+ */
+export function createAdminAccount({ name, email, password }) {
+  if (hasAdmin()) {
+    return { success: false, error: 'An administrator account already exists. Please log in.' };
+  }
+  if (!name || !email || !password) {
+    return { success: false, error: 'All fields are required' };
+  }
+  if (!EMAIL_REGEX.test(email.trim())) {
+    return { success: false, error: 'Invalid email format' };
+  }
+  if (password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    return { success: false, error: `Admin password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters` };
+  }
+  if (findUserByEmail(email)) {
+    return { success: false, error: 'Email already registered' };
+  }
+
+  const admin = addUser({
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    passwordHash: hashPassword(password),
+    phone: '',
+    address: '',
+    role: 'admin'
+  });
+
+  const sessionData = toSession(admin);
+  setSession(sessionData);
+  return { success: true, user: sessionData };
+}
+
+/**
+ * Login as administrator
  * @returns {Object} Success object or error object
  */
 export function loginAdmin(email, password) {
   if (!email || !password) {
-    return { 
-      success: false, 
-      error: 'Please enter admin credentials' 
-    };
+    return { success: false, error: 'Please enter your admin email and password' };
+  }
+  if (!hasAdmin()) {
+    return { success: false, error: 'No administrator account yet. Create one in the Admin Portal.' };
   }
 
-  const cleanId = email.trim().toLowerCase();
-  const cleanPass = password.trim();
-
-  // Check admin credentials (accepts admin or admin@anihan.ph, and standard admin passwords)
-  if (cleanId === 'admin@anihan.ph' || cleanId === 'admin') {
-    if (cleanPass === 'anihan2024admin' || cleanPass === 'admin' || cleanPass === 'admin123') {
-      const adminSession = {
-        id: 'admin',
-        name: 'Administrator',
-        email: 'admin@anihan.ph',
-        role: 'admin'
-      };
-      
-      setSession(adminSession);
-      
-      return { 
-        success: true, 
-        user: adminSession 
-      };
-    }
+  const user = findUserByEmail(email.trim());
+  if (!user || user.role !== 'admin' || !verifyPassword(password, user.passwordHash)) {
+    return { success: false, error: 'Invalid admin email or password' };
   }
 
-  // Also check database if present
-  const user = findUserByEmail(cleanId);
-  if (user && user.role === 'admin' && (verifyPassword(cleanPass, user.passwordHash) || cleanPass === 'anihan2024admin' || cleanPass === 'admin123')) {
-    const adminSession = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: 'admin'
-    };
-    setSession(adminSession);
-    return { 
-      success: true, 
-      user: adminSession 
-    };
-  }
-
-  return { 
-    success: false, 
-    error: 'Invalid admin credentials. Use admin@anihan.ph or admin with anihan2024admin' 
-  };
+  const sessionData = toSession(user);
+  setSession(sessionData);
+  return { success: true, user: sessionData };
 }
 
 // ========================================
@@ -289,36 +238,28 @@ export function isFarmer() {
 
 /**
  * Require authentication before executing callback
- * Shows toast notification if not authenticated
  * @param {Function} callback - Function to execute if authenticated
  */
 export function requireAuth(callback) {
   if (isAuthenticated()) {
     callback();
+  } else if (typeof notify === 'function') {
+    notify('Please log in first');
   } else {
-    // Show toast notification - assumes global notify() function exists
-    if (typeof notify === 'function') {
-      notify('Please log in first');
-    } else {
-      alert('Please log in first');
-    }
+    alert('Please log in first');
   }
 }
 
 /**
  * Require admin role before executing callback
- * Shows toast notification if not admin
  * @param {Function} callback - Function to execute if admin
  */
 export function requireAdmin(callback) {
   if (isAdmin()) {
     callback();
+  } else if (typeof notify === 'function') {
+    notify('Admin access required');
   } else {
-    // Show toast notification - assumes global notify() function exists
-    if (typeof notify === 'function') {
-      notify('Admin access required');
-    } else {
-      alert('Admin access required');
-    }
+    alert('Admin access required');
   }
 }

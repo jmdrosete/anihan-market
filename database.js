@@ -78,131 +78,50 @@ export function initDatabase() {
     localStorage.setItem('anihan_orders', JSON.stringify([]));
   }
   
-  // Ensure default admin, demo buyer, and demo farmer exist in anihan_users
-  const existingUsers = localStorage.getItem('anihan_users');
-  let users = existingUsers ? JSON.parse(existingUsers) : [];
-  
-  // Find or create admin
-  let adminUser = users.find(u => 
-    (u.email && u.email.toLowerCase() === 'admin@anihan.ph') || 
-    (u.username && u.username.toLowerCase() === 'admin') ||
-    u.role === 'admin'
-  );
-
-  if (!adminUser) {
-    users.push({
-      id: 'admin',
-      name: 'Administrator',
-      email: 'admin@anihan.ph',
-      username: 'admin',
-      passwordHash: btoa('anihan2024admin'),
-      phone: '0917-123-4567',
-      address: 'Mamburao, Occidental Mindoro',
-      role: 'admin',
-      createdAt: new Date().toISOString()
-    });
-  } else {
-    // Ensure admin has valid username, role, and password hash
-    adminUser.username = 'admin';
-    adminUser.role = 'admin';
-    adminUser.passwordHash = btoa('anihan2024admin');
+  if (!localStorage.getItem('anihan_users')) {
+    localStorage.setItem('anihan_users', JSON.stringify([]));
+  }
+  if (!localStorage.getItem('anihan_farmer_products')) {
+    localStorage.setItem('anihan_farmer_products', JSON.stringify([]));
   }
 
-  // Find or create demo buyer
-  let buyerUser = users.find(u => 
-    (u.email && u.email.toLowerCase() === 'buyer@anihan.ph') ||
-    (u.username && u.username.toLowerCase() === 'buyer')
-  );
+  removeLegacyDemoData();
 
-  if (!buyerUser) {
-    users.push({
-      id: 'buyer-demo',
-      name: 'Maria Dela Cruz',
-      email: 'buyer@anihan.ph',
-      username: 'buyer',
-      passwordHash: btoa('buyer123'),
-      phone: '0918-765-4321',
-      address: 'Poblacion 1, Mamburao, Occidental Mindoro',
-      role: 'buyer',
-      createdAt: new Date().toISOString()
-    });
-  } else {
-    buyerUser.username = 'buyer';
-    buyerUser.role = buyerUser.role || 'buyer';
-    buyerUser.passwordHash = btoa('buyer123');
+  // A saved session must belong to an account that really exists
+  const session = getSession();
+  if (session && !getUsers().some(u => u.id === session.id)) {
+    clearSession();
   }
+}
 
-  // Find or create demo farmer
-  let farmerUser = users.find(u => 
-    (u.email && u.email.toLowerCase() === 'farmer@anihan.ph') ||
-    (u.username && u.username.toLowerCase() === 'farmer')
+/**
+ * One-time cleanup: older versions of this app created built-in demo accounts
+ * (admin / buyer / farmer with public passwords) and sample submissions.
+ * Remove them once so that only real accounts remain.
+ */
+function removeLegacyDemoData() {
+  if (localStorage.getItem('anihan_demo_removed') === '1') return;
+
+  const DEMO_IDS = ['admin', 'buyer-demo', 'farmer-demo'];
+  const DEMO_EMAILS = ['admin@anihan.ph', 'buyer@anihan.ph', 'farmer@anihan.ph'];
+  const read = (key) => {
+    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+  };
+
+  const users = read('anihan_users').filter(u =>
+    !DEMO_IDS.includes(u.id) && !DEMO_EMAILS.includes((u.email || '').toLowerCase())
   );
-
-  if (!farmerUser) {
-    users.push({
-      id: 'farmer-demo',
-      name: 'Pedro Ramos',
-      email: 'farmer@anihan.ph',
-      username: 'farmer',
-      passwordHash: btoa('farmer123'),
-      phone: '0919-555-7890',
-      address: 'Naujan, Oriental Mindoro',
-      role: 'farmer',
-      createdAt: new Date().toISOString()
-    });
-  } else {
-    farmerUser.username = 'farmer';
-    farmerUser.role = 'farmer';
-    farmerUser.passwordHash = btoa('farmer123');
-  }
-
   localStorage.setItem('anihan_users', JSON.stringify(users));
 
-  // Initialize farmer product submissions with sample data if empty
-  const existingFarmerProducts = localStorage.getItem('anihan_farmer_products');
-  let farmerProducts = existingFarmerProducts ? JSON.parse(existingFarmerProducts) : [];
-  if (farmerProducts.length === 0) {
-    farmerProducts = [
-      {
-        id: 'fp_sample_1',
-        farmerId: 'farmer-demo',
-        farmerName: 'Pedro Ramos',
-        farmerEmail: 'farmer@anihan.ph',
-        name: 'Sweet Purple Yam (Ube)',
-        category: 'Root Crops',
-        price: 90,
-        unit: 'kg',
-        stock: 45,
-        origin: 'Naujan, Oriental Mindoro',
-        tag: 'Farm fresh',
-        emoji: '🍠',
-        image: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=85',
-        description: 'Authentic freshly harvested Mindoro purple yam (halayang ube quality).',
-        status: 'pending',
-        submittedAt: new Date(Date.now() - 3600000 * 2).toISOString()
-      },
-      {
-        id: 'fp_sample_2',
-        farmerId: 'farmer-demo',
-        farmerName: 'Pedro Ramos',
-        farmerEmail: 'farmer@anihan.ph',
-        name: 'Native Calamansi',
-        category: 'Fruits',
-        price: 45,
-        unit: 'kg',
-        stock: 60,
-        origin: 'Victoria, Oriental Mindoro',
-        tag: 'Organic',
-        emoji: '🍋',
-        image: 'https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=700&q=85',
-        description: 'Juicy, aromatic native calamansi hand-picked this morning.',
-        status: 'approved',
-        submittedAt: new Date(Date.now() - 86400000).toISOString(),
-        approvedAt: new Date(Date.now() - 3600000 * 12).toISOString()
-      }
-    ];
-    localStorage.setItem('anihan_farmer_products', JSON.stringify(farmerProducts));
-  }
+  const orders = read('anihan_orders').filter(o => !DEMO_IDS.includes(o.userId));
+  localStorage.setItem('anihan_orders', JSON.stringify(orders));
+
+  const submissions = read('anihan_farmer_products').filter(p =>
+    !String(p.id).startsWith('fp_sample_') && !DEMO_IDS.includes(p.farmerId)
+  );
+  localStorage.setItem('anihan_farmer_products', JSON.stringify(submissions));
+
+  localStorage.setItem('anihan_demo_removed', '1');
 }
 
 // ========================================
@@ -433,8 +352,7 @@ export function findUserByEmail(identifier) {
   const users = getUsers();
   return users.find(u => 
     (u.email && u.email.toLowerCase() === clean) ||
-    (u.username && u.username.toLowerCase() === clean) ||
-    (clean === 'admin' && (u.email.toLowerCase() === 'admin@anihan.ph' || u.role === 'admin'))
+    (u.username && u.username.toLowerCase() === clean)
   ) || null;
 }
 

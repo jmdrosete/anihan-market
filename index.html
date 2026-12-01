@@ -178,7 +178,7 @@
         <div class="landing-section-header">
           <span class="eyebrow"><span class="eyebrow-line"></span> SEASONAL HARVEST PREVIEW</span>
           <h2>Straight from Mindoro fields<span class="heading-period">.</span></h2>
-          <p>Sample seasonal produce available on the marketplace today. Sign in to place orders.</p>
+          <p>Seasonal produce from Mindoro farms. Sign in to place orders.</p>
         </div>
         <div class="produce-preview-grid">
           <div class="produce-preview-card">
@@ -527,16 +527,16 @@
       <!-- Overview Panel -->
       <section id="adminOverview" class="admin-panel">
         <div class="stats-grid">
-          <article class="stat-card"><span class="stat-label">Gross sales <span>↗</span></span><strong id="grossSales">₱18,450</strong><small class="positive">↑ 12.8% <span>vs. last week</span></small><div class="sparkline">▁▂▃▂▄▅▄▆▅▇</div></article>
-          <article class="stat-card"><span class="stat-label">Farmer earnings <span>♧</span></span><strong id="farmerEarnings">₱16,605</strong><small>90% of gross sales</small><div class="mini-bar"><span style="width:90%"></span></div></article>
-          <article class="stat-card"><span class="stat-label">Platform revenue <span>◈</span></span><strong id="platformRevenue">₱1,845</strong><small>10% marketplace fee</small><div class="mini-bar gold"><span style="width:10%"></span></div></article>
-          <article class="stat-card"><span class="stat-label">Orders <span>▤</span></span><strong id="orderTotal">128</strong><small><span class="positive">18 new</span> this week</small><div class="order-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="stat-card"><span class="stat-label">Gross sales <span>↗</span></span><strong id="grossSales">₱0</strong><small>Excludes cancelled orders</small></article>
+          <article class="stat-card"><span class="stat-label">Farmer earnings <span>♧</span></span><strong id="farmerEarnings">₱0</strong><small>90% of gross sales</small><div class="mini-bar"><span style="width:90%"></span></div></article>
+          <article class="stat-card"><span class="stat-label">Platform revenue <span>◈</span></span><strong id="platformRevenue">₱0</strong><small>10% marketplace fee</small><div class="mini-bar gold"><span style="width:10%"></span></div></article>
+          <article class="stat-card"><span class="stat-label">Orders <span>▤</span></span><strong id="orderTotal">0</strong><small>All orders placed</small></article>
         </div>
         <div class="admin-content-grid">
           <article class="panel-card"><div class="panel-heading"><div><h3>Recent orders</h3><p>Keep track of the latest activity.</p></div><button class="text-button" data-open-panel="orders">View all →</button></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody id="recentOrders"></tbody></table></div></article>
-          <article class="panel-card"><div class="panel-heading"><div><h3>Top selling produce</h3><p>Most ordered this week.</p></div></div><div id="topProducts" class="top-products"></div></article>
+          <article class="panel-card"><div class="panel-heading"><div><h3>Top selling produce</h3><p>Based on real orders.</p></div></div><div id="topProducts" class="top-products"></div></article>
         </div>
-        <div class="admin-note"><span>ⓘ</span><div><strong>Demo dashboard</strong><p>Numbers and checkout are sample data for the front-end prototype. Connect a backend and payment provider before accepting real orders.</p></div></div>
+        <div class="admin-note"><span>ⓘ</span><div><strong>Where this data lives</strong><p>Accounts, products and orders are saved in this browser only. Orders placed on another device will not appear here until the site is connected to an online database.</p></div></div>
       </section>
 
       <!-- Products Panel -->
@@ -574,7 +574,7 @@
       </section>
 
       <!-- Orders Panel -->
-      <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Sample order records for the prototype.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
+      <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Orders placed by buyers on this site.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
 
       <!-- Pending Approvals Panel -->
       <section id="adminPending" class="admin-panel hidden">
@@ -824,7 +824,7 @@
   <dialog id="cartDialog" class="modal">
     <div class="modal-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>Your basket</h2></div><button class="close-modal" data-close="cartDialog" aria-label="Close">×</button></div>
     <div id="cartItems" class="cart-items"></div><div class="cart-summary"><div><span>Subtotal</span><strong id="cartSubtotal">₱0</strong></div><div><span>Farmer earnings (90%)</span><strong id="cartFarmerShare">₱0</strong></div><div class="total-row"><span>Total</span><strong id="cartTotal">₱0</strong></div></div>
-    <button class="checkout-button" id="checkoutButton">Continue to checkout <span>→</span></button><p class="modal-footnote">Demo only — no real payment will be processed.</p>
+    <button class="checkout-button" id="checkoutButton">Continue to checkout <span>→</span></button><p class="modal-footnote">Payment is cash on delivery. No online payment is collected on this site.</p>
   </dialog>
 
   <!-- User / Admin Login Dialog -->
@@ -849,17 +849,10 @@
 
     <!-- User Login Form (Default) -->
     <div id="userLoginContainer">
-      <div class="login-quick-creds">
-        <strong style="display: block; margin-bottom: 5px; color: #234d31;">Demo User Credentials:</strong>
-        <div style="display: flex; flex-direction: column; gap: 4px; font-size: 11px;">
-          <span>👤 <strong>Buyer:</strong> <code>buyer@anihan.ph</code> / <code>buyer123</code></span>
-          <span>🧑‍🌾 <strong>Farmer:</strong> <code>farmer@anihan.ph</code> / <code>farmer123</code></span>
-        </div>
-      </div>
       <form id="userLoginForm">
         <div style="margin-bottom: 15px;">
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Email or Username</label>
-          <input type="text" id="loginEmail" required placeholder="buyer@anihan.ph or farmer email" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Email</label>
+          <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="username" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
         </div>
         <div style="margin-bottom: 20px;">
           <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Password</label>
@@ -878,22 +871,41 @@
 
     <!-- Admin Login Form (Separate) -->
     <div id="adminLoginContainer" style="display: none;">
-      <div class="login-quick-creds" style="background: #fef8ee; border-color: #fde68a;">
-        <strong style="display: block; margin-bottom: 5px; color: #92400e;">Administrator Credentials:</strong>
-        <div style="font-size: 11px; color: #78350f;">
-          Username / Email: <code>admin@anihan.ph</code> or <code>admin</code><br>
-          Password: <code>anihan2024admin</code>
-        </div>
+      <div id="adminSetupNote" class="hidden" style="background:#fef8ee;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#78350f;">
+        <strong style="display:block;margin-bottom:3px;">First-time setup</strong>
+        No administrator exists yet. Create the administrator account for this site.
       </div>
+      <form id="adminSetupForm" class="hidden">
+        <div style="margin-bottom: 12px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Full Name</label>
+          <input type="text" id="adminSetupName" required autocomplete="name" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        </div>
+        <div style="margin-bottom: 12px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email</label>
+          <input type="email" id="adminSetupEmail" required autocomplete="username" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        </div>
+        <div style="margin-bottom: 12px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Password (at least 8 characters)</label>
+          <div class="password-field-group">
+            <input type="password" id="adminSetupPassword" required minlength="8" autocomplete="new-password" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+            <button type="button" class="password-toggle-btn" data-target="adminSetupPassword" aria-label="Show password" title="Show password"></button>
+          </div>
+        </div>
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Confirm Password</label>
+          <input type="password" id="adminSetupConfirm" required minlength="8" autocomplete="new-password" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        </div>
+        <button type="submit" class="checkout-button" style="background: #174b35;">Create Administrator Account <span>→</span></button>
+      </form>
       <form id="adminModalLoginForm">
         <div style="margin-bottom: 15px;">
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email or Username</label>
-          <input type="text" id="adminModalEmail" required placeholder="admin@anihan.ph or admin" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email</label>
+          <input type="email" id="adminModalEmail" required autocomplete="username" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
         </div>
         <div style="margin-bottom: 20px;">
           <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Password</label>
           <div class="password-field-group">
-            <input type="password" id="adminModalPassword" required placeholder="anihan2024admin" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+            <input type="password" id="adminModalPassword" required autocomplete="current-password" placeholder="Enter password" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
             <button type="button" class="password-toggle-btn" data-target="adminModalPassword" aria-label="Show password" title="Show password"></button>
           </div>
         </div>
@@ -954,19 +966,14 @@
   <dialog id="adminLoginDialog" class="modal">
     <div class="modal-head"><div><span class="eyebrow">ADMIN ACCESS</span><h2>Admin Login</h2></div><button class="close-modal" data-close="adminLoginDialog" aria-label="Close">×</button></div>
     <form id="adminLoginForm">
-      <div class="login-quick-creds">
-        <strong style="display: block; margin-bottom: 5px; color: #234d31;">Demo Admin Credentials:</strong>
-        Email or Username: <code>admin@anihan.ph</code> / <code>admin</code><br>
-        Password: <code>anihan2024admin</code>
-      </div>
       <div style="margin-bottom: 15px;">
-        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email or Username</label>
-        <input type="text" id="adminEmail" required placeholder="admin@anihan.ph or admin" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+        <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email</label>
+        <input type="email" id="adminEmail" required style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
       </div>
       <div style="margin-bottom: 20px;">
         <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Password</label>
         <div class="password-field-group">
-          <input type="password" id="adminPassword" required placeholder="anihan2024admin" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
+          <input type="password" id="adminPassword" required placeholder="Enter password" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
           <button type="button" class="password-toggle-btn" data-target="adminPassword" aria-label="Show password" title="Show password"></button>
         </div>
       </div>

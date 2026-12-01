@@ -34,6 +34,8 @@ import {
   isFarmer,
   loginUser, 
   loginAdmin, 
+  hasAdmin,
+  createAdminAccount,
   registerUser, 
   logout,
   hashPassword, 
@@ -193,6 +195,15 @@ function updateAuthUI() {
   }
 }
 
+// The admin portal shows "create admin account" until the first admin exists
+function refreshAdminPortalMode() {
+  const needsSetup = !hasAdmin();
+  document.getElementById("adminSetupForm")?.classList.toggle("hidden", !needsSetup);
+  document.getElementById("adminModalLoginForm")?.classList.toggle("hidden", needsSetup);
+  document.getElementById("adminSetupNote")?.classList.toggle("hidden", !needsSetup);
+  (needsSetup ? document.getElementById("adminSetupName") : document.getElementById("adminModalEmail"))?.focus();
+}
+
 // Switch between User Login and Admin Login tabs inside loginDialog
 function setLoginTab(tab) {
   const userTabBtn = document.getElementById("tabBtnUserLogin");
@@ -209,7 +220,7 @@ function setLoginTab(tab) {
     if (adminContainer) adminContainer.style.display = "block";
     if (title) title.textContent = "Admin Control Portal";
     if (eyebrow) eyebrow.textContent = "ADMINISTRATIVE ACCESS";
-    document.getElementById("adminModalEmail")?.focus();
+    refreshAdminPortalMode();
   } else {
     adminTabBtn?.classList.remove("active");
     userTabBtn?.classList.add("active");
@@ -242,15 +253,6 @@ document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value.trim();
   
-  // Guard against admin logging in via customer portal per separation request
-  if (email.toLowerCase() === 'admin@anihan.ph' || email.toLowerCase() === 'admin') {
-    notify("This is the User portal. Please click 'Admin Portal' to log in as Administrator.");
-    setLoginTab('admin');
-    const adminEmailInput = document.getElementById("adminModalEmail");
-    if (adminEmailInput) adminEmailInput.value = email;
-    return;
-  }
-
   const result = loginUser(email, password);
   if (result.success) {
     document.getElementById("loginDialog").close();
@@ -267,6 +269,11 @@ document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
     }
   } else {
     notify(result.error);
+    if (result.useAdminPortal) {
+      setLoginTab('admin');
+      const adminEmailInput = document.getElementById("adminModalEmail");
+      if (adminEmailInput) adminEmailInput.value = email;
+    }
   }
 });
 
@@ -284,6 +291,31 @@ document.getElementById("adminModalLoginForm")?.addEventListener("submit", (e) =
     updatePageView();
     showView('admin');
     document.getElementById("adminModalLoginForm").reset();
+  } else {
+    notify(result.error);
+  }
+});
+
+// First-time administrator setup
+document.getElementById("adminSetupForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = document.getElementById("adminSetupName").value.trim();
+  const email = document.getElementById("adminSetupEmail").value.trim();
+  const password = document.getElementById("adminSetupPassword").value;
+  const confirm = document.getElementById("adminSetupConfirm").value;
+
+  if (password !== confirm) {
+    notify("Passwords do not match");
+    return;
+  }
+  const result = createAdminAccount({ name, email, password });
+  if (result.success) {
+    document.getElementById("loginDialog").close();
+    notify("Administrator account created. Welcome!");
+    document.getElementById("adminSetupForm").reset();
+    updateAuthUI();
+    updatePageView();
+    showView('admin');
   } else {
     notify(result.error);
   }
@@ -1280,7 +1312,7 @@ function renderAdminFarmers(filterText = '') {
     } else {
       tableBody.innerHTML = filteredFarmers.map(f => {
         const prodCount = allFarmerProducts.filter(p => p.farmerId === f.id || p.farmerEmail === f.email).length;
-        const joinedDate = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Demo account';
+        const joinedDate = f.createdAt ? new Date(f.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
         return `<tr>
           <td><strong>🧑‍🌾 ${f.name}</strong></td>
           <td>${f.email}</td>
@@ -1388,7 +1420,7 @@ function loadAdminData() {
   const orders = getOrders();
   
   // Update stats
-  const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
+  const totalSales = orders.filter(o => o.status !== 'Cancelled').reduce((sum, o) => sum + o.total, 0);
   document.getElementById("grossSales").textContent = peso(totalSales);
   document.getElementById("farmerEarnings").textContent = peso(totalSales * 0.9);
   document.getElementById("platformRevenue").textContent = peso(totalSales * 0.1);
@@ -1475,22 +1507,33 @@ function loadAdminData() {
   // Render products table with archiving support
   renderAdminProductsTable();
   
-  // Top products (clean display without raw emojis)
-  const topItems=[
-    ["https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=100&q=80","Carabao Mangoes","34 orders","₱4,080"],
-    ["https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80","Fresh Pechay","29 orders","₱1,015"],
-    ["https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=100&q=80","Brown Rice","24 orders","₱1,392"],
-    ["https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=100&q=80","Organic Tomatoes","21 orders","₱1,365"]
-  ];
+  // Top selling produce, calculated from real (non-cancelled) orders
+  const sales = new Map();
+  orders.filter(o => o.status !== 'Cancelled').forEach(o => {
+    (o.items || []).forEach(item => {
+      const key = item.productId ?? item.productName;
+      const row = sales.get(key) || { id: item.productId, name: item.productName, qty: 0, revenue: 0 };
+      row.qty += Number(item.quantity) || 0;
+      row.revenue += (Number(item.price) || 0) * (Number(item.quantity) || 0);
+      sales.set(key, row);
+    });
+  });
+  const topItems = [...sales.values()].sort((a, b) => b.qty - a.qty).slice(0, 4);
+  const allProducts = getProducts(true);
   const topProductsEl = document.getElementById("topProducts");
   if (topProductsEl) {
-    topProductsEl.innerHTML=topItems.map(([img,name,orders,amount])=>`
+    topProductsEl.innerHTML = topItems.length === 0
+      ? `<div class="empty-state"><strong>No sales yet</strong>Top products will appear after the first order.</div>`
+      : topItems.map(t => {
+          const product = allProducts.find(p => p.id === t.id);
+          const img = product?.image || '';
+          return `
       <div class="top-product">
-        <img src="${img}" alt="${name}" style="width:40px;height:40px;border-radius:10px;object-fit:cover;">
-        <div><strong>${name}</strong><small>${orders}</small></div>
-        <b>${amount}</b>
-      </div>
-    `).join("");
+        ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(t.name)}" style="width:40px;height:40px;border-radius:10px;object-fit:cover;">` : ''}
+        <div><strong>${escapeHtml(t.name)}</strong><small>${t.qty} sold</small></div>
+        <b>${t.revenue ? peso(t.revenue) : ''}</b>
+      </div>`;
+        }).join("");
   }
 
   // Load Pending Approvals, Farmers list, and Users list
@@ -1556,7 +1599,7 @@ function loadAdminPendingAndUsers() {
     usersTable.innerHTML = allUsers.map(u => {
       const roleColor = u.role === 'admin' ? '#174b35' : (u.role === 'farmer' ? '#d97706' : '#0284c7');
       const roleBg = u.role === 'admin' ? '#eaf0e6' : (u.role === 'farmer' ? '#fef3c7' : '#e0f2fe');
-      const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Demo account';
+      const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
       return `<tr>
         <td><strong>${u.name}</strong></td>
         <td>${u.email}</td>
@@ -1617,11 +1660,9 @@ function loadFarmerData() {
     greeting.innerHTML = `Welcome, ${user.name} <span>🌾</span>`;
   }
 
-  // Get products for this farmer (or all demo if demo farmer)
+  // Only this farmer's own products
   const allSubmissions = getFarmerProducts();
-  const mySubmissions = user.id === 'farmer-demo' 
-    ? allSubmissions 
-    : allSubmissions.filter(p => p.farmerId === user.id || p.farmerEmail === user.email);
+  const mySubmissions = allSubmissions.filter(p => p.farmerId === user.id || p.farmerEmail === user.email);
 
   const total = mySubmissions.length;
   const approved = mySubmissions.filter(p => p.status === 'approved').length;
@@ -2003,53 +2044,6 @@ function initLandingHandlers() {
 }
 
 function initQuickCredsAndRoleSelector() {
-  // Quick credentials clicking in login dialog
-  document.querySelectorAll(".login-quick-creds span, .login-quick-creds code").forEach(el => {
-    el.style.cursor = "pointer";
-    el.addEventListener("click", () => {
-      const text = el.textContent.toLowerCase();
-      if (text.includes("admin")) {
-        const emailInput = document.getElementById("loginEmail");
-        const passInput = document.getElementById("loginPassword");
-        if (emailInput && passInput) {
-          emailInput.value = "admin@anihan.ph";
-          passInput.value = "anihan2024admin";
-          notify("Admin credentials filled! Click Login.");
-        }
-      } else if (text.includes("farmer")) {
-        const emailInput = document.getElementById("loginEmail");
-        const passInput = document.getElementById("loginPassword");
-        if (emailInput && passInput) {
-          emailInput.value = "farmer@anihan.ph";
-          passInput.value = "farmer123";
-          notify("Farmer credentials filled! Click Login.");
-        }
-      } else if (text.includes("buyer")) {
-        const emailInput = document.getElementById("loginEmail");
-        const passInput = document.getElementById("loginPassword");
-        if (emailInput && passInput) {
-          emailInput.value = "buyer@anihan.ph";
-          passInput.value = "buyer123";
-          notify("Buyer credentials filled! Click Login.");
-        }
-      }
-    });
-  });
-
-  // Admin modal quick credentials
-  document.querySelectorAll("#adminLoginForm .login-quick-creds code").forEach(el => {
-    el.style.cursor = "pointer";
-    el.addEventListener("click", () => {
-      const emailInput = document.getElementById("adminEmail");
-      const passInput = document.getElementById("adminPassword");
-      if (emailInput && passInput) {
-        emailInput.value = "admin@anihan.ph";
-        passInput.value = "anihan2024admin";
-        notify("Admin credentials filled!");
-      }
-    });
-  });
-
   // Role selector visual styling in register dialog
   document.querySelectorAll('input[name="regRole"]').forEach(radio => {
     radio.addEventListener('change', (e) => {
