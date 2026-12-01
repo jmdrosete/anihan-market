@@ -1,23 +1,21 @@
 // Import database and auth modules
-import { 
-  initDatabase, 
-  getProducts, 
-  addOrder, 
-  getOrders, 
-  getUserOrders, 
-  addProduct, 
-  updateProduct, 
+import {
+  initDatabase,
+  onDataChange,
+  getProducts,
+  placeOrder,
+  getOrders,
+  getUserOrders,
+  addProduct,
+  updateProduct,
   archiveProduct,
   restoreProduct,
   getArchivedProducts,
-  deleteProduct, 
+  deleteProduct,
   updateOrderStatus,
   cancelOrder,
-  updateProductStock,
-  getLowStockProducts, 
-  getNextProductId, 
-  updateUser, 
-  updateUserPassword, 
+  getLowStockProducts,
+  updateUser,
   findUserByEmail,
   getUsers,
   getFarmerProducts,
@@ -27,23 +25,22 @@ import {
   rejectFarmerProduct
 } from './database.js';
 
-import { 
-  getCurrentUser, 
-  isAuthenticated, 
-  isAdmin, 
+import {
+  getCurrentUser,
+  isAuthenticated,
+  isAdmin,
   isFarmer,
-  loginUser, 
-  loginAdmin, 
-  hasAdmin,
-  createAdminAccount,
-  registerUser, 
-  logout,
-  hashPassword, 
-  verifyPassword
+  loginUser,
+  loginAdmin,
+  registerUser,
+  changePassword,
+  logout
 } from './auth.js';
 
-// Initialize database on load
-initDatabase();
+import { renderAdminDashboard, initAdminUI } from './admin-ui.js';
+
+// Connect to the cloud database, restore the login and load data
+await initDatabase();
 
 let products = getProducts();
 let cart = {};
@@ -87,6 +84,7 @@ const adminView = document.getElementById("adminView");
 const farmerView = document.getElementById("farmerView");
 
 function showView(viewName) {
+  document.body.classList.toggle('is-admin', viewName === 'admin' && isAdmin());
   if (viewName === 'admin') {
     if (!isAdmin()) {
       document.getElementById("adminLoginDialog")?.showModal();
@@ -195,15 +193,6 @@ function updateAuthUI() {
   }
 }
 
-// The admin portal shows "create admin account" until the first admin exists
-function refreshAdminPortalMode() {
-  const needsSetup = !hasAdmin();
-  document.getElementById("adminSetupForm")?.classList.toggle("hidden", !needsSetup);
-  document.getElementById("adminModalLoginForm")?.classList.toggle("hidden", needsSetup);
-  document.getElementById("adminSetupNote")?.classList.toggle("hidden", !needsSetup);
-  (needsSetup ? document.getElementById("adminSetupName") : document.getElementById("adminModalEmail"))?.focus();
-}
-
 // Switch between User Login and Admin Login tabs inside loginDialog
 function setLoginTab(tab) {
   const userTabBtn = document.getElementById("tabBtnUserLogin");
@@ -220,7 +209,7 @@ function setLoginTab(tab) {
     if (adminContainer) adminContainer.style.display = "block";
     if (title) title.textContent = "Admin Control Portal";
     if (eyebrow) eyebrow.textContent = "ADMINISTRATIVE ACCESS";
-    refreshAdminPortalMode();
+    document.getElementById("adminModalEmail")?.focus();
   } else {
     adminTabBtn?.classList.remove("active");
     userTabBtn?.classList.add("active");
@@ -248,13 +237,16 @@ document.getElementById("topbarAdminBtn")?.addEventListener("click", () => {
 });
 
 // User Login (Buyer / Farmer only - Separated from Admin)
-document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
+document.getElementById("userLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value.trim();
   
-  const result = loginUser(email, password);
+  const submitBtn = e.submitter; if (submitBtn) submitBtn.disabled = true;
+  const result = await loginUser(email, password);
+  if (submitBtn) submitBtn.disabled = false;
   if (result.success) {
+    products = getProducts();
     document.getElementById("loginDialog").close();
     notify(`Welcome back, ${result.user.name}!`);
     updateAuthUI();
@@ -278,13 +270,14 @@ document.getElementById("userLoginForm")?.addEventListener("submit", (e) => {
 });
 
 // Admin Modal Login Form (Dedicated Admin Portal)
-document.getElementById("adminModalLoginForm")?.addEventListener("submit", (e) => {
+document.getElementById("adminModalLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("adminModalEmail").value.trim();
   const password = document.getElementById("adminModalPassword").value.trim();
   
-  const result = loginAdmin(email, password);
+  const result = await loginAdmin(email, password);
   if (result.success) {
+    products = getProducts();
     document.getElementById("loginDialog").close();
     notify("Admin access granted. Welcome to Control Center!");
     updateAuthUI();
@@ -296,39 +289,15 @@ document.getElementById("adminModalLoginForm")?.addEventListener("submit", (e) =
   }
 });
 
-// First-time administrator setup
-document.getElementById("adminSetupForm")?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const name = document.getElementById("adminSetupName").value.trim();
-  const email = document.getElementById("adminSetupEmail").value.trim();
-  const password = document.getElementById("adminSetupPassword").value;
-  const confirm = document.getElementById("adminSetupConfirm").value;
-
-  if (password !== confirm) {
-    notify("Passwords do not match");
-    return;
-  }
-  const result = createAdminAccount({ name, email, password });
-  if (result.success) {
-    document.getElementById("loginDialog").close();
-    notify("Administrator account created. Welcome!");
-    document.getElementById("adminSetupForm").reset();
-    updateAuthUI();
-    updatePageView();
-    showView('admin');
-  } else {
-    notify(result.error);
-  }
-});
-
 // Legacy Admin Login Dialog
-document.getElementById("adminLoginForm")?.addEventListener("submit", (e) => {
+document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("adminEmail").value.trim();
   const password = document.getElementById("adminPassword").value.trim();
   
-  const result = loginAdmin(email, password);
+  const result = await loginAdmin(email, password);
   if (result.success) {
+    products = getProducts();
     document.getElementById("adminLoginDialog")?.close();
     notify("Admin access granted");
     updateAuthUI();
@@ -341,7 +310,7 @@ document.getElementById("adminLoginForm")?.addEventListener("submit", (e) => {
 });
 
 // User Registration with Role support
-document.getElementById("registerForm")?.addEventListener("submit", (e) => {
+document.getElementById("registerForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = document.getElementById("regName").value;
   const email = document.getElementById("regEmail").value;
@@ -350,11 +319,15 @@ document.getElementById("registerForm")?.addEventListener("submit", (e) => {
   const address = document.getElementById("regAddress").value;
   const role = document.querySelector('input[name="regRole"]:checked')?.value || 'buyer';
   
-  const result = registerUser({ name, email, password, phone, address, role });
+  const submitBtn = e.submitter; if (submitBtn) submitBtn.disabled = true;
+  const result = await registerUser({ name, email, password, phone, address, role });
+  if (submitBtn) submitBtn.disabled = false;
   if (result.success) {
     document.getElementById("registerDialog").close();
     const roleLabel = role === 'farmer' ? 'Farmer' : 'Buyer';
-    notify(`Account created successfully as ${roleLabel}! Please login.`);
+    notify(result.needsConfirmation
+      ? `Account created as ${roleLabel}. Please confirm your email, then login.`
+      : `Account created successfully as ${roleLabel}! Please login.`);
     document.getElementById("registerForm").reset();
     setLoginTab('user');
     document.getElementById("loginDialog").showModal();
@@ -364,8 +337,9 @@ document.getElementById("registerForm")?.addEventListener("submit", (e) => {
 });
 
 // Logout
-document.getElementById("logoutButton")?.addEventListener("click", () => {
-  logout();
+document.getElementById("logoutButton")?.addEventListener("click", async () => {
+  await logout();
+  products = getProducts();
   notify("Logged out successfully");
   updateAuthUI();
   updatePageView();
@@ -447,9 +421,10 @@ function renderOrderHistory() {
   
   // Buyers may cancel only while the order is still Pending
   container.querySelectorAll('[data-buyer-cancel]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (!confirm('Cancel this order? The items will be returned to stock.')) return;
-      const result = cancelOrder(btn.dataset.buyerCancel, 'Cancelled by buyer', 'buyer');
+      const result = await cancelOrder(btn.dataset.buyerCancel, 'Cancelled by buyer');
+      products = getProducts();
       notify(result.success ? 'Order cancelled' : result.error);
       renderOrderHistory();
       renderProducts();
@@ -559,7 +534,7 @@ document.getElementById("myProfileButton")?.addEventListener("click", () => {
 });
 
 // Handle profile form submission
-document.getElementById("profileForm")?.addEventListener("submit", (e) => {
+document.getElementById("profileForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   
   const user = getCurrentUser();
@@ -577,7 +552,7 @@ document.getElementById("profileForm")?.addEventListener("submit", (e) => {
     return;
   }
   
-  const result = updateUser(user.id, updates);
+  const result = await updateUser(user.id, updates);
   
   if (result) {
     // Update the displayed username in topbar
@@ -589,7 +564,7 @@ document.getElementById("profileForm")?.addEventListener("submit", (e) => {
 });
 
 // Handle change password form submission
-document.getElementById("changePasswordForm")?.addEventListener("submit", (e) => {
+document.getElementById("changePasswordForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   
   const user = getCurrentUser();
@@ -616,22 +591,15 @@ document.getElementById("changePasswordForm")?.addEventListener("submit", (e) =>
     return;
   }
   
-  // Verify current password
-  const fullUser = findUserByEmail(user.email);
-  if (!fullUser || !verifyPassword(currentPassword, fullUser.passwordHash)) {
-    document.getElementById("currentPasswordError").style.display = "block";
-    return;
-  }
-  
-  // Update password
-  const newPasswordHash = hashPassword(newPassword);
-  const success = updateUserPassword(user.id, newPasswordHash);
-  
-  if (success) {
+  // The server checks the current password and sets the new one
+  const result = await changePassword(currentPassword, newPassword);
+  if (result.success) {
     notify("Password changed successfully!");
     document.getElementById("changePasswordForm").reset();
+  } else if (result.error === 'Current password is incorrect') {
+    document.getElementById("currentPasswordError").style.display = "block";
   } else {
-    notify("Failed to change password");
+    notify(result.error || "Failed to change password");
   }
 });
 
@@ -883,7 +851,7 @@ document.getElementById("cartButton")?.addEventListener("click", () => {
   document.getElementById("cartDialog")?.showModal();
 });
 
-document.getElementById("checkoutButton").addEventListener("click",()=>{
+document.getElementById("checkoutButton").addEventListener("click", async ()=>{
   if(!Object.keys(cart).length){
     notify("Your basket is empty.");
     return;
@@ -906,38 +874,26 @@ document.getElementById("checkoutButton").addEventListener("click",()=>{
     return;
   }
   
-  const items = Object.entries(cart).map(([id, q]) => {
-    const product = products.find(p => p.id === Number(id));
-    return {
-      productId: product.id,
-      productName: product.name,
-      quantity: q,
-      price: product.price,
-      unit: product.unit
-    };
-  });
-  
-  const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  
-  const order = addOrder({
-    userId: user.id,
-    userName: user.name,
-    items: items,
-    total: total,
-    deliveryAddress: user.address || "Not specified",
-    phone: user.phone || "Not specified",
-    paymentMethod: "Cash on Delivery"
-  });
-  
-  // Update stock for each item in the order
-  items.forEach(item => {
-    updateProductStock(item.productId, -item.quantity);
-  });
-  
-  // Refresh product grid to show updated stock
+  // The database re-checks stock and uses the real prices
+  const items = Object.entries(cart).map(([id, q]) => ({ productId: Number(id), quantity: q }));
+
+  const checkoutBtn = document.getElementById("checkoutButton");
+  checkoutBtn.disabled = true;
+  const result = await placeOrder(items);
+  checkoutBtn.disabled = false;
+
+  if (!result.success) {
+    notify(result.error);
+    products = getProducts();
+    renderProducts();
+    renderCart();
+    return;
+  }
+
+  products = getProducts();
   renderProducts();
-  
-  notify(`Order ${order.id} placed successfully!`);
+
+  notify(`Order ${result.order.id} placed successfully!`);
   cart = {};
   updateCartCount();
   document.getElementById("cartDialog").close();
@@ -1008,7 +964,7 @@ function showStatusChangeConfirmation(orderId, oldStatus, newStatus) {
 /**
  * Confirm the order action (only admins can do this)
  */
-function confirmStatusChange() {
+async function confirmStatusChange() {
   if (!isAdmin()) {
     notify('Admin access required');
     return;
@@ -1025,14 +981,14 @@ function confirmStatusChange() {
       return;
     }
     const reason = note ? (preset === 'Other' ? note : `${preset} - ${note}`) : preset;
-    const result = cancelOrder(orderId, reason, 'admin');
+    const result = await cancelOrder(orderId, reason);
     if (!result.success) {
       notify(result.error);
       return;
     }
     notify(`Order ${orderId} cancelled. Stock returned.`);
   } else {
-    const result = updateOrderStatus(orderId, newStatus);
+    const result = await updateOrderStatus(orderId, newStatus);
     if (!result) {
       notify('Failed to update order status');
       return;
@@ -1041,6 +997,7 @@ function confirmStatusChange() {
   }
 
   modal.close();
+  products = getProducts();
   loadAdminData();
   renderProducts();
 }
@@ -1337,6 +1294,9 @@ document.getElementById("adminFarmerSearchInput")?.addEventListener("input", (e)
 
 let currentAdminProductFilter = 'active'; // 'active' | 'archived' | 'all'
 
+document.getElementById("adminProductSearch")?.addEventListener("input", () => renderAdminProductsTable());
+document.getElementById("adminProductCategory")?.addEventListener("change", () => renderAdminProductsTable());
+
 // Tab switcher for Active vs Archived vs All products
 document.querySelectorAll("#adminProductFilterTabs .product-filter-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -1361,10 +1321,15 @@ function renderAdminProductsTable() {
   if (document.getElementById("allCountBadge")) document.getElementById("allCountBadge").textContent = allRecords.length;
 
   let displayList = allRecords;
+  const pq = (document.getElementById("adminProductSearch")?.value || '').trim().toLowerCase();
+  const pc = document.getElementById("adminProductCategory")?.value || '';
+  if (pq) displayList = displayList.filter(p => [p.name, p.farmer, p.origin].some(v => (v || '').toLowerCase().includes(pq)));
+  if (pc) displayList = displayList.filter(p => p.category === pc);
+  const baseList = displayList;
   if (currentAdminProductFilter === 'active') {
-    displayList = allRecords.filter(p => !p.archived);
+    displayList = baseList.filter(p => !p.archived);
   } else if (currentAdminProductFilter === 'archived') {
-    displayList = allRecords.filter(p => p.archived);
+    displayList = baseList.filter(p => p.archived);
   }
 
   const productsTableEl = document.getElementById("productsTable");
@@ -1417,125 +1382,22 @@ function renderAdminProductsTable() {
 
 // Load admin dashboard data
 function loadAdminData() {
-  const orders = getOrders();
-  
-  // Update stats
-  const totalSales = orders.filter(o => o.status !== 'Cancelled').reduce((sum, o) => sum + o.total, 0);
-  document.getElementById("grossSales").textContent = peso(totalSales);
-  document.getElementById("farmerEarnings").textContent = peso(totalSales * 0.9);
-  document.getElementById("platformRevenue").textContent = peso(totalSales * 0.1);
-  document.getElementById("orderTotal").textContent = orders.length;
-  
-  // Low stock alert section
-  const lowStockProducts = getLowStockProducts();
-  const statsGrid = document.querySelector('.stats-grid');
-  let lowStockSection = document.getElementById('lowStockAlert');
-  
-  if (lowStockProducts.length > 0 && !lowStockSection) {
-    lowStockSection = document.createElement('div');
-    lowStockSection.id = 'lowStockAlert';
-    lowStockSection.className = 'admin-note low-stock-alert';
-    statsGrid?.insertAdjacentElement('afterend', lowStockSection);
-  }
-  
-  if (lowStockProducts.length > 0) {
-    const lowStockList = lowStockProducts.map(p => 
-      `<div class="low-stock-item"><strong>${p.name}</strong><span class="stock-level ${p.stock === 0 ? 'zero' : 'low'}">${p.stock} units</span></div>`
-    ).join('');
-    
-    if (lowStockSection) {
-      lowStockSection.innerHTML = `
-        <span style="color: #d97706; font-size: 20px;">⚠</span>
-        <div>
-          <strong>Low Stock Alert (${lowStockProducts.length} product${lowStockProducts.length > 1 ? 's' : ''})</strong>
-          <p>The following products are running low on inventory:</p>
-          <div class="low-stock-list">${lowStockList}</div>
-        </div>
-      `;
-    }
-  } else if (lowStockSection) {
-    lowStockSection.remove();
-  }
-  
-  // Recent orders
-  const recentOrdersEl = document.getElementById("recentOrders");
-  if (recentOrdersEl) {
-    recentOrdersEl.innerHTML = orders.slice(-4).reverse().map(o=>
-      `<tr><td class="order-id">${o.id}</td><td>${o.userName}</td><td>${peso(o.total)}</td><td><span class="status ${o.status.toLowerCase()}">${o.status}</span></td></tr>`
-    ).join("");
-  }
-  
-  // All orders with Approve / Cancel action buttons
-  const ordersTableEl = document.getElementById("ordersTable");
-  if (ordersTableEl) {
-    if (orders.length === 0) {
-      ordersTableEl.innerHTML = `<tr><td colspan="6"><div class="empty-state"><strong>No orders yet</strong>Orders placed by buyers will appear here.</div></td></tr>`;
-    } else {
-      ordersTableEl.innerHTML = orders.slice().reverse().map(o => {
-        const timeAgo = o.updatedAt && o.status !== 'Pending' ? `<small style="display:block;font-size:9px;color:#89938a;margin-top:3px;">Updated ${getTimeAgo(o.updatedAt)}</small>` : '';
-        const reason = o.status === 'Cancelled' && o.cancelReason
-          ? `<small class="cancel-note">${o.cancelledBy === 'buyer' ? 'Buyer cancelled' : 'Reason'}: ${escapeHtml(o.cancelReason)}</small>` : '';
-        let actions = '<span class="order-done">—</span>';
-        if (o.status === 'Pending') {
-          actions = `<div class="order-actions">
-            <button class="order-btn approve" data-order-action="Processing" data-order-id="${o.id}">✓ Approve</button>
-            <button class="order-btn cancel" data-order-action="Cancelled" data-order-id="${o.id}">✕ Cancel</button></div>`;
-        } else if (o.status === 'Processing') {
-          actions = `<div class="order-actions">
-            <button class="order-btn deliver" data-order-action="Delivered" data-order-id="${o.id}">🚚 Delivered</button>
-            <button class="order-btn cancel" data-order-action="Cancelled" data-order-id="${o.id}">✕ Cancel</button></div>`;
-        }
-        return `<tr>
-          <td class="order-id">${o.id}</td>
-          <td>${escapeHtml(o.userName)}</td>
-          <td>${o.items.length} items</td>
-          <td>${peso(o.total)}</td>
-          <td><span class="status ${o.status.toLowerCase()}">${o.status}</span>${timeAgo}${reason}</td>
-          <td>${actions}</td>
-        </tr>`;
-      }).join("");
-    }
+  // Overview, charts, orders page and sidebar badges (see admin-ui.js)
+  renderAdminDashboard();
 
-    ordersTableEl.querySelectorAll('[data-order-action]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const order = getOrders().find(o => o.id === btn.dataset.orderId);
-        if (order) showStatusChangeConfirmation(order.id, order.status, btn.dataset.orderAction);
-      });
-    });
+  const me = getCurrentUser();
+  if (me) {
+    const nameEl = document.getElementById("admMeName");
+    if (nameEl) nameEl.textContent = me.name || 'Administrator';
+    const av = document.getElementById("admAvatar");
+    if (av) av.textContent = (me.name || 'A').trim().charAt(0).toUpperCase();
   }
+  const dateEl = document.getElementById("admDate");
+  if (dateEl) dateEl.textContent = new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' });
 
   // Render products table with archiving support
   renderAdminProductsTable();
   
-  // Top selling produce, calculated from real (non-cancelled) orders
-  const sales = new Map();
-  orders.filter(o => o.status !== 'Cancelled').forEach(o => {
-    (o.items || []).forEach(item => {
-      const key = item.productId ?? item.productName;
-      const row = sales.get(key) || { id: item.productId, name: item.productName, qty: 0, revenue: 0 };
-      row.qty += Number(item.quantity) || 0;
-      row.revenue += (Number(item.price) || 0) * (Number(item.quantity) || 0);
-      sales.set(key, row);
-    });
-  });
-  const topItems = [...sales.values()].sort((a, b) => b.qty - a.qty).slice(0, 4);
-  const allProducts = getProducts(true);
-  const topProductsEl = document.getElementById("topProducts");
-  if (topProductsEl) {
-    topProductsEl.innerHTML = topItems.length === 0
-      ? `<div class="empty-state"><strong>No sales yet</strong>Top products will appear after the first order.</div>`
-      : topItems.map(t => {
-          const product = allProducts.find(p => p.id === t.id);
-          const img = product?.image || '';
-          return `
-      <div class="top-product">
-        ${img ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(t.name)}" style="width:40px;height:40px;border-radius:10px;object-fit:cover;">` : ''}
-        <div><strong>${escapeHtml(t.name)}</strong><small>${t.qty} sold</small></div>
-        <b>${t.revenue ? peso(t.revenue) : ''}</b>
-      </div>`;
-        }).join("");
-  }
-
   // Load Pending Approvals, Farmers list, and Users list
   loadAdminPendingAndUsers();
 
@@ -1544,18 +1406,22 @@ function loadAdminData() {
 }
 
 // Load pending farmer submissions, farmers list, and users list
+let adminUserRole = 'all';
+document.getElementById("adminUserSearch")?.addEventListener("input", () => loadAdminPendingAndUsers());
+document.getElementById("adminUserChips")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-urole]");
+  if (!btn) return;
+  adminUserRole = btn.dataset.urole;
+  document.querySelectorAll("#adminUserChips button").forEach(b => b.classList.toggle("active", b === btn));
+  loadAdminPendingAndUsers();
+});
+
 function loadAdminPendingAndUsers() {
   const pendingSubmissions = getFarmerProducts().filter(p => p.status === 'pending');
   const pendingCountEl = document.getElementById("pendingCount");
   const pendingEmptyState = document.getElementById("pendingEmptyState");
   const pendingTable = document.getElementById("pendingTable");
   const pendingBody = document.getElementById("pendingProductsBody");
-
-  // Tab counter badge
-  const pendingTab = document.querySelector('.admin-tab[data-panel="pending"]');
-  if (pendingTab) {
-    pendingTab.innerHTML = `Pending Approvals ${pendingSubmissions.length > 0 ? `<span style="background:#d97706;color:white;padding:2px 7px;border-radius:10px;font-size:10px;margin-left:4px;font-weight:700;">${pendingSubmissions.length}</span>` : ''}`;
-  }
 
   if (pendingCountEl) {
     pendingCountEl.textContent = `${pendingSubmissions.length} pending`;
@@ -1593,10 +1459,14 @@ function loadAdminPendingAndUsers() {
   }
 
   // All Users table
-  const allUsers = getUsers();
+  const userQ = (document.getElementById("adminUserSearch")?.value || '').trim().toLowerCase();
+  const allUsers = getUsers()
+    .filter(u => adminUserRole === 'all' || u.role === adminUserRole)
+    .filter(u => !userQ || [u.name, u.email, u.phone, u.address].some(v => (v || '').toLowerCase().includes(userQ)))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   const usersTable = document.getElementById("usersTable");
   if (usersTable) {
-    usersTable.innerHTML = allUsers.map(u => {
+    usersTable.innerHTML = allUsers.length === 0 ? `<tr><td colspan="6"><div class="empty-state"><strong>No users found</strong>People appear here as soon as they sign up.</div></td></tr>` : allUsers.map(u => {
       const roleColor = u.role === 'admin' ? '#174b35' : (u.role === 'farmer' ? '#d97706' : '#0284c7');
       const roleBg = u.role === 'admin' ? '#eaf0e6' : (u.role === 'farmer' ? '#fef3c7' : '#e0f2fe');
       const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
@@ -1613,8 +1483,8 @@ function loadAdminPendingAndUsers() {
 }
 
 // Global approval & rejection handlers
-window.handleApproveFarmerProduct = function(id) {
-  const result = approveFarmerProduct(id);
+window.handleApproveFarmerProduct = async function(id) {
+  const result = await approveFarmerProduct(id);
   if (result) {
     products = getProducts();
     notify(`"${result.name}" approved and published to marketplace!`);
@@ -1625,8 +1495,8 @@ window.handleApproveFarmerProduct = function(id) {
   }
 };
 
-window.handleRejectFarmerProduct = function(id) {
-  const result = rejectFarmerProduct(id);
+window.handleRejectFarmerProduct = async function(id) {
+  const result = await rejectFarmerProduct(id);
   if (result) {
     notify("Product submission rejected");
     loadAdminData();
@@ -1635,17 +1505,55 @@ window.handleRejectFarmerProduct = function(id) {
   }
 };
 
+const PANEL_INFO = {
+  overview: ['Overview', 'A live look at your marketplace.'],
+  orders: ['Orders', 'Approve, deliver or cancel orders as they arrive.'],
+  products: ['Products', 'Everything buyers can see and buy.'],
+  pending: ['Approvals', 'Review products submitted by farmers.'],
+  farmers: ['Farmers', 'The growers selling on Anihan Market.'],
+  users: ['Users', 'Every account on the platform.']
+};
+
 function activatePanel(panel){
-  document.querySelectorAll(".admin-tab").forEach(b=>b.classList.toggle("active",b.dataset.panel===panel));
-  document.querySelectorAll(".admin-panel").forEach(p=>p.classList.add("hidden"));
+  document.querySelectorAll(".adm-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.panel===panel));
+  document.querySelectorAll("#adminView .admin-panel").forEach(p=>p.classList.add("hidden"));
   const target = document.getElementById("admin"+panel[0].toUpperCase()+panel.slice(1));
   if (target) target.classList.remove("hidden");
-  
+
+  const info = PANEL_INFO[panel] || PANEL_INFO.overview;
+  const t = document.getElementById("admTitle"); if (t) t.textContent = info[0];
+  const st = document.getElementById("admSubtitle"); if (st) st.textContent = info[1];
+  document.getElementById("adminView")?.classList.remove("nav-open");
+  window.scrollTo({ top: 0 });
+
   loadAdminData();
 }
 
-document.querySelectorAll(".admin-tab").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.panel)));
+document.querySelectorAll(".adm-nav-item").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.panel)));
 document.querySelectorAll("[data-open-panel]").forEach(b=>b.addEventListener("click",()=>activatePanel(b.dataset.openPanel)));
+
+// Admin sidebar: mobile menu, logout, live status
+document.getElementById("admBurger")?.addEventListener("click", () => document.getElementById("adminView")?.classList.add("nav-open"));
+document.getElementById("admScrim")?.addEventListener("click", () => document.getElementById("adminView")?.classList.remove("nav-open"));
+document.getElementById("admLogout")?.addEventListener("click", () => document.getElementById("logoutButton")?.click());
+function setLiveStatus() {
+  const live = document.getElementById("admLive");
+  if (!live) return;
+  const online = navigator.onLine;
+  live.lastElementChild.textContent = online ? "Live · updates instantly" : "Offline · reconnecting…";
+  live.firstElementChild.style.background = online ? "" : "#f59e0b";
+}
+window.addEventListener("online", setLiveStatus);
+window.addEventListener("offline", setLiveStatus);
+
+// Order actions (approve / deliver / cancel) and shortcuts from the dashboard
+initAdminUI({
+  onOrderAction: (orderId, newStatus) => {
+    const order = getOrders().find(o => o.id === orderId);
+    if (order) showStatusChangeConfirmation(order.id, order.status, newStatus);
+  },
+  goToPanel: (panel) => activatePanel(panel)
+});
 
 // ========================================
 // FARMER DASHBOARD LOGIC
@@ -1741,7 +1649,7 @@ document.querySelectorAll("#farmerTabsBar .admin-tab").forEach(btn => {
 });
 
 // Farmer Submit Product Form Handler (Using Selects + Direct Photo Upload/Presets, No Emoji)
-document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
+document.getElementById("farmerSubmitForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const user = getCurrentUser();
   if (!user) {
@@ -1764,10 +1672,7 @@ document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
     image = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
   }
 
-  addFarmerProduct({
-    farmerId: user.id,
-    farmerName: user.name,
-    farmerEmail: user.email,
+  const saved = await addFarmerProduct({
     name,
     category,
     price,
@@ -1778,6 +1683,10 @@ document.getElementById("farmerSubmitForm")?.addEventListener("submit", (e) => {
     image,
     description
   });
+  if (!saved) {
+    notify("Could not submit the product. Make sure your farmer account is logged in.");
+    return;
+  }
 
   notify(`"${name}" submitted successfully! Sent to admin for review.`);
   document.getElementById("farmerSubmitForm").reset();
@@ -1802,7 +1711,7 @@ document.getElementById("addProductButton")?.addEventListener("click",()=>{
 });
 
 // Handle Add Product form submission (Using dropdowns + file uploader/presets, no emoji)
-document.getElementById("addProductForm")?.addEventListener("submit", (e) => {
+document.getElementById("addProductForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   
   let image = document.getElementById("addProductImage").value.trim();
@@ -1812,7 +1721,6 @@ document.getElementById("addProductForm")?.addEventListener("submit", (e) => {
   }
 
   const newProduct = {
-    id: getNextProductId(),
     name: document.getElementById("addProductName").value.trim(),
     category: document.getElementById("addProductCategory").value,
     price: parseFloat(document.getElementById("addProductPrice").value),
@@ -1826,7 +1734,12 @@ document.getElementById("addProductForm")?.addEventListener("submit", (e) => {
     archived: false
   };
   
-  addProduct(newProduct);
+  const created = await addProduct(newProduct);
+  if (!created) {
+    notify("Could not add the product");
+    return;
+  }
+  products = getProducts();
   notify(`${newProduct.name} added successfully!`);
   document.getElementById("addProductDialog").close();
   document.getElementById("addProductForm").reset();
@@ -1837,7 +1750,7 @@ document.getElementById("addProductForm")?.addEventListener("submit", (e) => {
 });
 
 // Handle Edit Product form submission (Using dropdowns + file uploader/presets, no emoji)
-document.getElementById("editProductForm")?.addEventListener("submit", (e) => {
+document.getElementById("editProductForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   
   const productId = parseInt(document.getElementById("editProductId").value);
@@ -1859,7 +1772,12 @@ document.getElementById("editProductForm")?.addEventListener("submit", (e) => {
     description: document.getElementById("editProductDescription").value.trim()
   };
   
-  updateProduct(productId, updates);
+  const updated = await updateProduct(productId, updates);
+  if (!updated) {
+    notify("Could not update the product");
+    return;
+  }
+  products = getProducts();
   notify(`${updates.name} updated successfully!`);
   document.getElementById("editProductDialog").close();
   loadAdminData();
@@ -1920,13 +1838,14 @@ function openArchiveProductModal(productId) {
 /**
  * Confirm soft-archive of product
  */
-function confirmArchiveProduct() {
+async function confirmArchiveProduct() {
   const modal = document.getElementById("archiveProductDialog");
   const productId = parseInt(modal?.dataset?.productId);
   if (!productId) return;
   
-  const result = archiveProduct(productId);
+  const result = await archiveProduct(productId);
   if (result) {
+    products = getProducts();
     notify(`"${result.name}" safely archived. It is preserved in the archive and hidden from buyers.`);
     modal.close();
     loadAdminData();
@@ -1947,9 +1866,10 @@ function cancelArchiveProduct() {
  * Handle restoring an archived product back to active
  * @param {number} productId
  */
-function handleRestoreProduct(productId) {
-  const result = restoreProduct(productId);
+async function handleRestoreProduct(productId) {
+  const result = await restoreProduct(productId);
   if (result) {
+    products = getProducts();
     notify(`"${result.name}" restored successfully and is now active in the marketplace!`);
     loadAdminData();
     renderProducts();
@@ -2093,3 +2013,35 @@ if (isAuthenticated()) {
     showView('buyer');
   }
 }
+
+// ========================================
+// REALTIME: update this screen when anyone changes data in the cloud
+// ========================================
+onDataChange((info) => {
+  products = getProducts();
+
+  if (info.table === 'session') {
+    updateAuthUI();
+    updatePageView();
+    showView('buyer');
+    return;
+  }
+
+  const me = getCurrentUser();
+  renderProducts();
+  updateAuthUI();
+
+  if (adminView && !adminView.classList.contains("hidden")) loadAdminData();
+  if (farmerView && !farmerView.classList.contains("hidden")) loadFarmerData();
+  if (document.getElementById("orderHistoryDialog")?.open) renderOrderHistory();
+  if (document.getElementById("cartDialog")?.open) renderCart();
+
+  // Friendly alerts
+  if (info.table === 'orders' && me) {
+    if (info.type === 'INSERT' && me.role === 'admin') {
+      notify(`New order ${info.row.id} from ${info.row.user_name}`);
+    } else if (info.type === 'UPDATE' && info.row.user_id === me.id && info.row.cancelled_by !== 'buyer') {
+      notify(`Your order ${info.row.id} is now ${info.row.status}`);
+    }
+  }
+});

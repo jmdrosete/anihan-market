@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="landing.css">
+  <link rel="stylesheet" href="admin.css">
 </head>
 <body>
   <div class="app-shell">
@@ -513,31 +514,101 @@
       </main>
 
       <!-- ============== ADMIN VIEW ============== -->
-      <main id="adminView" class="admin-view hidden">
-      <div class="admin-header"><div><span class="eyebrow">MARKETPLACE CONTROL CENTER</span><h1>Good afternoon, Admin <span>✳</span></h1><p>Here's what's happening across Anihan Market.</p></div><button class="back-to-shop" id="backToShop">← Back to marketplace</button></div>
-      <div class="admin-tabs">
-        <button class="admin-tab active" data-panel="overview">Overview</button>
-        <button class="admin-tab" data-panel="products">Products</button>
-        <button class="admin-tab" data-panel="orders">Orders</button>
-        <button class="admin-tab" data-panel="pending">Pending Approvals</button>
-        <button class="admin-tab" data-panel="farmers">Farmers</button>
-        <button class="admin-tab" data-panel="users">Users</button>
-      </div>
+      <main id="adminView" class="admin-view adm hidden">
+        <div class="adm-shell">
+          <aside class="adm-side" id="admSide">
+            <a class="brand adm-brand" href="#" aria-label="Anihan Market"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a>
+            <span class="adm-side-label">MANAGE</span>
+            <nav class="adm-nav" id="admNav" aria-label="Admin menu">
+              <button class="adm-nav-item active" data-panel="overview"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Overview</span></button>
+              <button class="adm-nav-item" data-panel="orders"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Orders</span><b class="adm-badge" id="navOrdersBadge" hidden>0</b></button>
+              <button class="adm-nav-item" data-panel="products"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><span>Products</span></button>
+              <button class="adm-nav-item" data-panel="pending"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span>Approvals</span><b class="adm-badge" id="navPendingBadge" hidden>0</b></button>
+              <button class="adm-nav-item" data-panel="farmers"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 15-14 0 10-5 15-13 15"/><path d="M5 19c3-5 6-8 10-10"/></svg><span>Farmers</span></button>
+              <button class="adm-nav-item" data-panel="users"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.2a3 3 0 010 5.6M18 14.5c2 .6 3 2.6 3 5.5"/></svg><span>Users</span></button>
+            </nav>
+            <div class="adm-side-foot">
+              <div class="adm-live" id="admLive"><span class="adm-live-dot"></span><span>Live · updates instantly</span></div>
+              <button class="adm-side-btn" id="backToShop">🛍 View marketplace</button>
+              <div class="adm-me">
+                <span class="adm-avatar" id="admAvatar">A</span>
+                <div><strong id="admMeName">Administrator</strong><small>Admin</small></div>
+                <button class="adm-logout" id="admLogout" title="Log out" aria-label="Log out">⎋</button>
+              </div>
+            </div>
+          </aside>
+          <div class="adm-scrim" id="admScrim"></div>
 
-      <!-- Overview Panel -->
-      <section id="adminOverview" class="admin-panel">
-        <div class="stats-grid">
-          <article class="stat-card"><span class="stat-label">Gross sales <span>↗</span></span><strong id="grossSales">₱0</strong><small>Excludes cancelled orders</small></article>
-          <article class="stat-card"><span class="stat-label">Farmer earnings <span>♧</span></span><strong id="farmerEarnings">₱0</strong><small>90% of gross sales</small><div class="mini-bar"><span style="width:90%"></span></div></article>
-          <article class="stat-card"><span class="stat-label">Platform revenue <span>◈</span></span><strong id="platformRevenue">₱0</strong><small>10% marketplace fee</small><div class="mini-bar gold"><span style="width:10%"></span></div></article>
-          <article class="stat-card"><span class="stat-label">Orders <span>▤</span></span><strong id="orderTotal">0</strong><small>All orders placed</small></article>
-        </div>
-        <div class="admin-content-grid">
-          <article class="panel-card"><div class="panel-heading"><div><h3>Recent orders</h3><p>Keep track of the latest activity.</p></div><button class="text-button" data-open-panel="orders">View all →</button></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody id="recentOrders"></tbody></table></div></article>
-          <article class="panel-card"><div class="panel-heading"><div><h3>Top selling produce</h3><p>Based on real orders.</p></div></div><div id="topProducts" class="top-products"></div></article>
-        </div>
-        <div class="admin-note"><span>ⓘ</span><div><strong>Where this data lives</strong><p>Accounts, products and orders are saved in this browser only. Orders placed on another device will not appear here until the site is connected to an online database.</p></div></div>
-      </section>
+          <div class="adm-main">
+            <header class="adm-topbar">
+              <button class="adm-burger" id="admBurger" aria-label="Open menu">☰</button>
+              <div class="adm-titles"><h1 id="admTitle">Overview</h1><p id="admSubtitle">A live look at your marketplace.</p></div>
+              <div class="adm-top-right"><span class="adm-date" id="admDate"></span></div>
+            </header>
+
+            <!-- Overview -->
+            <section id="adminOverview" class="admin-panel">
+              <div class="adm-kpis">
+                <article class="adm-kpi">
+                  <div class="adm-kpi-top"><span>Gross sales</span><i class="adm-kpi-ic green">₱</i></div>
+                  <strong id="grossSales">₱0</strong>
+                  <small id="grossDelta" class="adm-delta flat">—</small>
+                  <div id="sparkSales" class="adm-spark-wrap"></div>
+                </article>
+                <article class="adm-kpi">
+                  <div class="adm-kpi-top"><span>Orders</span><i class="adm-kpi-ic blue">▤</i></div>
+                  <strong id="orderTotal">0</strong>
+                  <small id="ordersPendingText" class="adm-delta flat">—</small>
+                  <div id="sparkOrders" class="adm-spark-wrap"></div>
+                </article>
+                <article class="adm-kpi">
+                  <div class="adm-kpi-top"><span>Platform revenue</span><i class="adm-kpi-ic gold">◈</i></div>
+                  <strong id="platformRevenue">₱0</strong>
+                  <small class="adm-delta flat">10% marketplace fee</small>
+                  <div class="adm-kpi-note">Farmers earn <b id="farmerEarnings">₱0</b></div>
+                </article>
+                <article class="adm-kpi">
+                  <div class="adm-kpi-top"><span>Community</span><i class="adm-kpi-ic violet">☺</i></div>
+                  <strong id="userTotal">0</strong>
+                  <small id="userBreakdown" class="adm-delta flat">—</small>
+                  <div class="adm-kpi-note">Registered accounts</div>
+                </article>
+              </div>
+
+              <div class="adm-grid-2">
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>Sales</h3><p id="chartTotal">—</p></div>
+                    <div class="adm-seg" id="chartRange"><button data-range="7">7D</button><button data-range="14" class="active">14D</button><button data-range="30">30D</button></div></div>
+                  <div id="salesChart" class="adm-chart-wrap"></div>
+                </article>
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>Order status</h3><p>All orders so far</p></div></div>
+                  <div id="statusDonut"></div>
+                </article>
+              </div>
+
+              <div class="adm-grid-3">
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>Needs attention</h3><p>Things waiting for you</p></div></div>
+                  <div id="attentionList" class="adm-attn-list"></div>
+                </article>
+                <article class="panel-card adm-card adm-span2">
+                  <div class="panel-heading"><div><h3>Recent orders</h3><p>Click an order to see details</p></div><button class="text-button" data-open-panel="orders">View all →</button></div>
+                  <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Placed</th></tr></thead><tbody id="recentOrders"></tbody></table></div>
+                </article>
+              </div>
+
+              <div class="adm-grid-2">
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>Top selling produce</h3><p>Based on real orders</p></div></div>
+                  <div id="topProducts" class="adm-top-list"></div>
+                </article>
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>Low stock</h3><p>Under 10 units</p></div><button class="text-button" data-open-panel="products">Manage →</button></div>
+                  <div id="lowStockList"></div>
+                </article>
+              </div>
+            </section>
 
       <!-- Products Panel -->
       <section id="adminProducts" class="admin-panel hidden">
@@ -548,6 +619,12 @@
               <p>Manage catalog visible to shoppers. Archive or update products.</p>
             </div>
             <button class="primary-small" id="addProductButton">＋ Add product</button>
+          </div>
+          <div class="adm-toolbar">
+            <label class="adm-search"><span>⌕</span><input id="adminProductSearch" type="search" placeholder="Search products or farmers…" aria-label="Search products"></label>
+            <select id="adminProductCategory" class="adm-select" aria-label="Filter by category">
+              <option value="">All categories</option><option>Vegetables</option><option>Fruits</option><option>Rice &amp; Grains</option><option>Root Crops</option>
+            </select>
           </div>
           <!-- Filter Tabs for Active vs Archived Products -->
           <div class="product-filter-tabs" id="adminProductFilterTabs">
@@ -573,8 +650,22 @@
         </div>
       </section>
 
-      <!-- Orders Panel -->
-      <section id="adminOrders" class="admin-panel hidden"><div class="panel-card"><div class="panel-heading"><div><h3>All orders</h3><p>Orders placed by buyers on this site.</p></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
+
+            <!-- Orders -->
+            <section id="adminOrders" class="admin-panel hidden">
+              <div class="panel-card adm-card">
+                <div class="panel-heading"><div><h3>All orders</h3><p>Approve, deliver or cancel. New orders appear instantly.</p></div>
+                  <button class="primary-small" id="admExportBtn">⬇ Export CSV</button></div>
+                <div class="adm-toolbar">
+                  <label class="adm-search"><span>⌕</span><input id="admOrderSearch" type="search" placeholder="Search order no., buyer or product…" aria-label="Search orders"></label>
+                  <div class="adm-chips" id="admOrderChips">
+                    <button class="active" data-ostatus="All">All <b>0</b></button><button data-ostatus="Pending">Pending <b>0</b></button>
+                    <button data-ostatus="Processing">Processing <b>0</b></button><button data-ostatus="Delivered">Delivered <b>0</b></button><button data-ostatus="Cancelled">Cancelled <b>0</b></button>
+                  </div>
+                </div>
+                <div class="table-wrap"><table class="adm-orders"><thead><tr><th>Order</th><th>Buyer</th><th>Items</th><th>Total</th><th>Placed</th><th>Status</th><th>Action</th></tr></thead><tbody id="ordersTable"></tbody></table></div>
+              </div>
+            </section>
 
       <!-- Pending Approvals Panel -->
       <section id="adminPending" class="admin-panel hidden">
@@ -600,7 +691,7 @@
           <div>
             <span class="eyebrow"><span class="eyebrow-line"></span> FARMER DIRECTORY</span>
             <h2 style="font: 800 24px Manrope, sans-serif; letter-spacing: -0.8px; margin: 4px 0 2px;">Partner Farmers</h2>
-            <p style="font-size: 11px; color: #879188; margin: 0;">Verified agricultural growers supplying harvest across Oriental & Occidental Mindoro.</p>
+            <p style="font-size: 11px; color: #879188; margin: 0;">Farmers registered on Anihan Market.</p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex: 1; max-width: 420px;">
             <label class="search-box" style="width: 100%; max-width: none; background: white; border: 1px solid var(--line); height: 42px;">
@@ -630,7 +721,13 @@
       <!-- Users Panel -->
       <section id="adminUsers" class="admin-panel hidden">
         <div class="panel-card">
-          <div class="panel-heading"><div><h3>All registered users</h3><p>Manage users across the platform.</p></div></div>
+          <div class="panel-heading"><div><h3>All registered users</h3><p>Everyone who signed up, updated live.</p></div></div>
+          <div class="adm-toolbar">
+            <label class="adm-search"><span>⌕</span><input id="adminUserSearch" type="search" placeholder="Search name, email or phone…" aria-label="Search users"></label>
+            <div class="adm-chips" id="adminUserChips">
+              <button class="active" data-urole="all">All</button><button data-urole="buyer">Buyers</button><button data-urole="farmer">Farmers</button><button data-urole="admin">Admins</button>
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Address</th><th>Joined</th></tr></thead>
@@ -640,7 +737,9 @@
         </div>
       </section>
 
-        <footer><a class="brand footer-brand" href="#"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a><span>Admin workspace · Prototype</span><span>© 2026 Anihan Market</span></footer>
+
+          </div>
+        </div>
       </main>
 
       <!-- ============== FARMER VIEW ============== -->
@@ -871,32 +970,6 @@
 
     <!-- Admin Login Form (Separate) -->
     <div id="adminLoginContainer" style="display: none;">
-      <div id="adminSetupNote" class="hidden" style="background:#fef8ee;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:11px;color:#78350f;">
-        <strong style="display:block;margin-bottom:3px;">First-time setup</strong>
-        No administrator exists yet. Create the administrator account for this site.
-      </div>
-      <form id="adminSetupForm" class="hidden">
-        <div style="margin-bottom: 12px;">
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Full Name</label>
-          <input type="text" id="adminSetupName" required autocomplete="name" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-        </div>
-        <div style="margin-bottom: 12px;">
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email</label>
-          <input type="email" id="adminSetupEmail" required autocomplete="username" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-        </div>
-        <div style="margin-bottom: 12px;">
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Password (at least 8 characters)</label>
-          <div class="password-field-group">
-            <input type="password" id="adminSetupPassword" required minlength="8" autocomplete="new-password" style="padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-            <button type="button" class="password-toggle-btn" data-target="adminSetupPassword" aria-label="Show password" title="Show password"></button>
-          </div>
-        </div>
-        <div style="margin-bottom: 20px;">
-          <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Confirm Password</label>
-          <input type="password" id="adminSetupConfirm" required minlength="8" autocomplete="new-password" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
-        </div>
-        <button type="submit" class="checkout-button" style="background: #174b35;">Create Administrator Account <span>→</span></button>
-      </form>
       <form id="adminModalLoginForm">
         <div style="margin-bottom: 15px;">
           <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Admin Email</label>
@@ -1070,6 +1143,12 @@
         <button type="submit" style="width: 100%; border: 0; border-radius: 11px; background: var(--green); color: white; padding: 12px 17px; font-size: 12px; font-weight: 700; cursor: pointer;">Change Password</button>
       </form>
     </div>
+  </dialog>
+
+  <!-- Order Detail Dialog (admin) -->
+  <dialog id="orderDetailDialog" class="modal adm-od">
+    <button class="close-modal modal-close-absolute" data-close="orderDetailDialog" aria-label="Close">×</button>
+    <div id="orderDetailBody"></div>
   </dialog>
 
   <!-- Order Action Dialog (Approve / Deliver / Cancel) -->
@@ -1352,6 +1431,7 @@
   
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="landing.js"></script>
   <script type="module" src="app.js"></script>
 </body>

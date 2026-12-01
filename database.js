@@ -1,586 +1,376 @@
-// database.js - localStorage data persistence layer for Anihan Market
-// All data stored in localStorage with 'anihan_' prefix
+// database.js - Cloud data layer for Anihan Market (Supabase)
+//
+// Reads are synchronous and come from an in-memory cache, so the UI code stays simple.
+// The cache is filled when the page loads and kept up to date by Supabase Realtime:
+// when anyone places or changes an order/product, every open browser is updated instantly.
+// Writes are async and go to the cloud database (Row Level Security decides who may do what).
+
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+if (!window.supabase) {
+  throw new Error('Supabase library failed to load. Check your internet connection.');
+}
+
+export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  realtime: { params: { eventsPerSecond: 10 } }
+});
 
 // ========================================
-// INITIAL PRODUCT CATALOG (20 products)
+// CACHE
 // ========================================
-const INITIAL_PRODUCTS = [
-  {id:1, name:"Fresh Pechay", category:"Vegetables", price:35, unit:"bunch", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Freshly picked", emoji:"🥬", image:"https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=700&q=85", stock:45, description:"Crisp and fresh morning harvest from local fields"},
-  {id:2, name:"Sweet Carabao Mangoes", category:"Fruits", price:120, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Seasonal favorite", emoji:"🥭", image:"https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=700&q=85", stock:67, description:"World-famous Mindoro carabao mangoes, naturally golden and sweet"},
-  {id:3, name:"Organic Tomatoes", category:"Vegetables", price:65, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Farm fresh", emoji:"🍅", image:"https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=700&q=85", stock:82, description:"Vine-ripened organic red tomatoes"},
-  {id:4, name:"Brown Rice", category:"Rice & Grains", price:58, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Locally milled", emoji:"🌾", image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=700&q=85", stock:120, description:"Nutritious locally milled Mindoro brown rice"},
-  {id:5, name:"Sweet Lakatan Banana", category:"Fruits", price:75, unit:"saba bundle", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Naturally sweet", emoji:"🍌", image:"https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=700&q=85", stock:38, description:"Fresh naturally ripened lakatan bananas"},
-  {id:6, name:"Fresh Eggplant", category:"Vegetables", price:48, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Harvest today", emoji:"🍆", image:"https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=700&q=85", stock:54, description:"Freshly harvested glossy purple eggplants"},
-  {id:7, name:"Red Onions", category:"Vegetables", price:95, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Kitchen essential", emoji:"🧅", image:"https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?auto=format&fit=crop&w=700&q=85", stock:73, description:"Pungent, dry, and aromatic red onions"},
-  {id:8, name:"Fresh Pineapple", category:"Fruits", price:85, unit:"piece", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Sweet & juicy", emoji:"🍍", image:"https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=700&q=85", stock:42, description:"Sweet and juicy Mindoro pineapples"},
-  {id:9, name:"Sitaw String Beans", category:"Vegetables", price:52, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Farm fresh", emoji:"🫘", image:"https://images.unsplash.com/photo-1597362925123-77861d3fbac7?auto=format&fit=crop&w=700&q=85", stock:61, description:"Long and crisp yardlong beans, picked at dawn"},
-  {id:10, name:"Kangkong Water Spinach", category:"Vegetables", price:30, unit:"bunch", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Organic", emoji:"🥬", image:"https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=700&q=85", stock:47, description:"Tender and leafy organic river water spinach"},
-  {id:11, name:"Ampalaya Bitter Gourd", category:"Vegetables", price:55, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Harvest today", emoji:"🥒", image:"https://images.unsplash.com/photo-1563865436874-9aef32095fad?auto=format&fit=crop&w=700&q=85", stock:39, description:"Fresh, textured bitter melon packed with natural vitamins"},
-  {id:12, name:"Fresh Papaya", category:"Fruits", price:68, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Ripe & ready", emoji:"🍈", image:"https://images.unsplash.com/photo-1517282009859-f000ec3b26fe?auto=format&fit=crop&w=700&q=85", stock:55, description:"Sweet orange-fleshed papayas, ripe and ready to eat"},
-  {id:13, name:"Sweet Watermelon", category:"Fruits", price:45, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Summer treat", emoji:"🍉", image:"https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?auto=format&fit=crop&w=700&q=85", stock:78, description:"Juicy, thirst-quenching seedless watermelon"},
-  {id:14, name:"Fresh Calamansi", category:"Fruits", price:80, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Citrus burst", emoji:"🍋", image:"https://images.unsplash.com/photo-1534947547076-2f08a1835928?auto=format&fit=crop&w=700&q=85", stock:91, description:"Aromatic native green calamansi packed with vitamin C"},
-  {id:15, name:"White Rice Sinandomeng", category:"Rice & Grains", price:52, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Premium quality", emoji:"🍚", image:"https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=700&q=85", stock:135, description:"Fluffy, fragrant Mindoro sinandomeng white rice"},
-  {id:16, name:"Palay Unmilled Rice", category:"Rice & Grains", price:42, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Direct from farm", emoji:"🌾", image:"https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=700&q=85", stock:158, description:"Freshly harvested golden palay direct from the paddies"},
-  {id:17, name:"White Corn", category:"Rice & Grains", price:48, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Fresh harvest", emoji:"🌽", image:"https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=700&q=85", stock:89, description:"Sweet tender white corn cobs, freshly picked"},
-  {id:18, name:"Kamote Sweet Potato", category:"Root Crops", price:45, unit:"kg", farmer:"Pedro Ramos", origin:"Naujan, Oriental Mindoro", tag:"Naturally sweet", emoji:"🍠", image:"https://images.unsplash.com/photo-1596097635121-14b63b7a0c19?auto=format&fit=crop&w=700&q=85", stock:102, description:"Nutritious, naturally sweet orange/purple sweet potatoes"},
-  {id:19, name:"Gabi Taro", category:"Root Crops", price:58, unit:"kg", farmer:"Juan Dela Cruz", origin:"Calapan, Oriental Mindoro", tag:"Farm fresh", emoji:"🥔", image:"https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=700&q=85", stock:67, description:"Fresh taro root corms for classic Sinigang and Laing"},
-  {id:20, name:"Ube Purple Yam", category:"Root Crops", price:95, unit:"kg", farmer:"Maria Santos", origin:"Victoria, Oriental Mindoro", tag:"Premium quality", emoji:"🍠", image:"https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=700&q=85", stock:44, description:"Authentic freshly harvested Mindoro purple yam"}
-];
+const state = {
+  session: null,        // { id, name, email, phone, address, role } of the signed-in person
+  products: [],
+  orders: [],
+  users: [],            // admin only
+  farmerProducts: []
+};
 
 // ========================================
-// DATABASE INITIALIZATION
+// SAFETY: text typed by other people is neutralised before the app shows it.
+// Data is now shared between everyone, so a product name or address could contain
+// HTML meant to run in the admin's browser. < > " ' are turned into harmless entities.
 // ========================================
+const ENTITIES = { '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function clean(value) {
+  if (typeof value === 'string') return value.replace(/[<>"']/g, (c) => ENTITIES[c]);
+  if (Array.isArray(value)) return value.map(clean);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clean(v)]));
+  }
+  return value;
+}
 
-/**
- * Initialize database with default product catalog if not already present
- * Creates anihan_products in localStorage on first run and migrates bad photos
- */
-export function initDatabase() {
-  const existingProductsData = localStorage.getItem('anihan_products');
-  if (!existingProductsData) {
-    localStorage.setItem('anihan_products', JSON.stringify(INITIAL_PRODUCTS));
-  } else {
-    // Migration: automatically replace any old stock/crypto/3D clip-art images with authentic photos
-    try {
-      const stored = JSON.parse(existingProductsData);
-      let updated = false;
-      stored.forEach(item => {
-        const canonical = INITIAL_PRODUCTS.find(p => p.id === item.id);
-        if (canonical) {
-          // Check if image is missing, is the old crypto chart, girl with watermelon, 3D render, or rice duplicate
-          const img = item.image || '';
-          if (
-            !img ||
-            img.includes('photo-1621264448270') || // old crypto chart for calamansi
-            img.includes('photo-1515023115689') || // girl eating watermelon for kangkong
-            img.includes('photo-1659261200845') || // 3D eggplant
-            img.includes('photo-1626436358362') || // 3D sitaw
-            img.includes('photo-1631706128229') || // 3D ampalaya
-            img.includes('photo-1587049332358') || // 3D gabi
-            img.includes('photo-1604329760661') || // cooked ube
-            (item.name.toLowerCase().includes('kamote') && img.includes('photo-1586201375761')) // rice used for kamote
-          ) {
-            item.image = canonical.image;
-            item.description = canonical.description;
-            updated = true;
-          }
-        }
-      });
-      if (updated) {
-        localStorage.setItem('anihan_products', JSON.stringify(stored));
-      }
-    } catch (e) {
-      console.warn("Could not migrate products:", e);
+// ========================================
+// ROW <-> APP OBJECT MAPPING
+// ========================================
+const toProductRaw = (r) => ({
+  id: Number(r.id), name: r.name, category: r.category, price: Number(r.price), unit: r.unit,
+  stock: Number(r.stock), farmer: r.farmer, origin: r.origin, tag: r.tag, emoji: r.emoji,
+  description: r.description, image: r.image, archived: !!r.archived, archivedAt: r.archived_at,
+  ownerId: r.owner_id, farmerProductId: r.farmer_product_id, createdAt: r.created_at
+});
+
+const toOrderRaw = (r) => ({
+  id: r.id, userId: r.user_id, userName: r.user_name, items: r.items || [], total: Number(r.total),
+  deliveryAddress: r.delivery_address, phone: r.phone, paymentMethod: r.payment_method,
+  status: r.status, cancelReason: r.cancel_reason, cancelledBy: r.cancelled_by,
+  createdAt: r.created_at, updatedAt: r.updated_at
+});
+
+const toFarmerProductRaw = (r) => ({
+  id: r.id, farmerId: r.farmer_id, farmerName: r.farmer_name, farmerEmail: r.farmer_email,
+  name: r.name, category: r.category, price: Number(r.price), unit: r.unit, stock: Number(r.stock),
+  origin: r.origin, tag: r.tag, emoji: r.emoji, description: r.description, image: r.image,
+  status: r.status, submittedAt: r.submitted_at,
+  approvedAt: r.status === 'approved' ? r.reviewed_at : undefined,
+  rejectedAt: r.status === 'rejected' ? r.reviewed_at : undefined
+});
+
+const toUserRaw = (r) => ({
+  id: r.id, name: r.name, email: r.email, phone: r.phone, address: r.address,
+  role: r.role, createdAt: r.created_at
+});
+
+const toProduct = (r) => clean(toProductRaw(r));
+const toOrder = (r) => clean(toOrderRaw(r));
+const toFarmerProduct = (r) => clean(toFarmerProductRaw(r));
+const toUser = (r) => clean(toUserRaw(r));
+
+const productRow = (p) => ({
+  name: p.name, category: p.category, price: p.price, unit: p.unit, stock: p.stock,
+  farmer: p.farmer ?? '', origin: p.origin ?? '', tag: p.tag ?? '', emoji: p.emoji ?? '',
+  description: p.description ?? '', image: p.image ?? ''
+});
+
+// ========================================
+// LOADING + REALTIME
+// ========================================
+const listeners = new Set();
+const emit = (info) => listeners.forEach((fn) => { try { fn(info); } catch (e) { console.error(e); } });
+
+/** Register a function that runs whenever cloud data changes (also for changes made by other people). */
+export function onDataChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+async function load(table) {
+  let query;
+  if (table === 'products') query = sb.from('products').select('*').order('id');
+  else if (table === 'orders') query = sb.from('orders').select('*').order('created_at');
+  else if (table === 'farmer_products') query = sb.from('farmer_products').select('*').order('submitted_at');
+  else if (table === 'profiles') query = sb.from('profiles').select('*').order('created_at');
+  const { data, error } = await query;
+  if (error) {
+    console.warn(`Could not load ${table}:`, error.message);
+    return;
+  }
+  if (table === 'products') state.products = data.map(toProduct);
+  if (table === 'orders') state.orders = data.map(toOrder);
+  if (table === 'farmer_products') state.farmerProducts = data.map(toFarmerProduct);
+  if (table === 'profiles') state.users = data.map(toUser);
+}
+
+async function loadAll() {
+  const tables = ['products'];
+  if (state.session) tables.push('orders', 'farmer_products');
+  if (state.session?.role === 'admin') tables.push('profiles');
+  await Promise.all(tables.map(load));
+}
+
+let channel = null;
+const pending = new Map();
+
+function subscribe() {
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel('anihan-live');
+  ['products', 'orders', 'farmer_products', 'profiles'].forEach((table) => {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+      if (table === 'profiles' && state.session?.role !== 'admin') return;
+      clearTimeout(pending.get(table));
+      pending.set(table, setTimeout(async () => {
+        await load(table);
+        emit({ table, type: payload.eventType, row: payload.new });
+      }, 120));
+    });
+  });
+  channel.subscribe();
+}
+
+/** Load the signed-in person's profile into the session cache. */
+export async function refreshSession() {
+  const { data } = await sb.auth.getSession();
+  const user = data?.session?.user;
+  if (!user) {
+    state.session = null;
+    return null;
+  }
+  const { data: profile, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (error || !profile) {
+    state.session = null;
+    return null;
+  }
+  state.session = toUser(profile);
+  return state.session;
+}
+
+/** Start the app: restore the login, load data, listen for live changes. */
+export async function initDatabase() {
+  await refreshSession();
+  await loadAll();
+  subscribe();
+
+  // Keep the cache correct when someone signs in/out (also in another tab)
+  sb.auth.onAuthStateChange(async (event) => {
+    if (event === 'SIGNED_OUT') {
+      state.session = null;
+      state.orders = [];
+      state.users = [];
+      state.farmerProducts = [];
+      emit({ table: 'session', type: 'SIGNED_OUT' });
     }
-  }
-  // Initialize empty arrays for orders and users if they don't exist
-  if (!localStorage.getItem('anihan_orders')) {
-    localStorage.setItem('anihan_orders', JSON.stringify([]));
-  }
-  
-  if (!localStorage.getItem('anihan_users')) {
-    localStorage.setItem('anihan_users', JSON.stringify([]));
-  }
-  if (!localStorage.getItem('anihan_farmer_products')) {
-    localStorage.setItem('anihan_farmer_products', JSON.stringify([]));
-  }
-
-  removeLegacyDemoData();
-
-  // A saved session must belong to an account that really exists
-  const session = getSession();
-  if (session && !getUsers().some(u => u.id === session.id)) {
-    clearSession();
-  }
+  });
 }
 
-/**
- * One-time cleanup: older versions of this app created built-in demo accounts
- * (admin / buyer / farmer with public passwords) and sample submissions.
- * Remove them once so that only real accounts remain.
- */
-function removeLegacyDemoData() {
-  if (localStorage.getItem('anihan_demo_removed') === '1') return;
-
-  const DEMO_IDS = ['admin', 'buyer-demo', 'farmer-demo'];
-  const DEMO_EMAILS = ['admin@anihan.ph', 'buyer@anihan.ph', 'farmer@anihan.ph'];
-  const read = (key) => {
-    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
-  };
-
-  const users = read('anihan_users').filter(u =>
-    !DEMO_IDS.includes(u.id) && !DEMO_EMAILS.includes((u.email || '').toLowerCase())
-  );
-  localStorage.setItem('anihan_users', JSON.stringify(users));
-
-  const orders = read('anihan_orders').filter(o => !DEMO_IDS.includes(o.userId));
-  localStorage.setItem('anihan_orders', JSON.stringify(orders));
-
-  const submissions = read('anihan_farmer_products').filter(p =>
-    !String(p.id).startsWith('fp_sample_') && !DEMO_IDS.includes(p.farmerId)
-  );
-  localStorage.setItem('anihan_farmer_products', JSON.stringify(submissions));
-
-  localStorage.setItem('anihan_demo_removed', '1');
+/** Called after a successful login/logout to reload everything for the new person. */
+export async function reloadForSession() {
+  await refreshSession();
+  state.orders = [];
+  state.users = [];
+  state.farmerProducts = [];
+  await loadAll();
+  subscribe();
 }
 
 // ========================================
-// PRODUCT CRUD OPERATIONS
+// SESSION (who is signed in)
 // ========================================
+export function getSession() {
+  return state.session;
+}
 
-/**
- * Get all products from localStorage
- * @param {boolean} [includeArchived=false] - Whether to include archived products
- * @returns {Array} Array of product objects
- */
+export function clearLocalState() {
+  state.session = null;
+  state.orders = [];
+  state.users = [];
+  state.farmerProducts = [];
+}
+
+// ========================================
+// PRODUCTS
+// ========================================
 export function getProducts(includeArchived = false) {
-  const data = localStorage.getItem('anihan_products');
-  const all = data ? JSON.parse(data) : [];
-  if (includeArchived) return all;
-  return all.filter(p => !p.archived);
+  return includeArchived ? state.products.slice() : state.products.filter((p) => !p.archived);
 }
 
-/**
- * Get all archived products
- * @returns {Array} Array of archived products
- */
 export function getArchivedProducts() {
-  const data = localStorage.getItem('anihan_products');
-  const all = data ? JSON.parse(data) : [];
-  return all.filter(p => p.archived === true);
+  return state.products.filter((p) => p.archived);
 }
 
-/**
- * Add a new product to the catalog
- * @param {Object} productObj - Product object to add
- * @returns {Object} The added product
- */
-export function addProduct(productObj) {
-  const products = getProducts(true);
-  productObj.archived = false;
-  products.push(productObj);
-  localStorage.setItem('anihan_products', JSON.stringify(products));
-  return productObj;
+export function getLowStockProducts(threshold = 10) {
+  return getProducts().filter((p) => p.stock < threshold);
 }
 
-/**
- * Update an existing product by id
- * @param {number} id - Product id to update
- * @param {Object} updates - Fields to update
- * @returns {Object|null} Updated product or null if not found
- */
-export function updateProduct(id, updates) {
-  const products = getProducts(true);
-  const index = products.findIndex(p => p.id === id);
-  if (index === -1) return null;
-  
-  products[index] = { ...products[index], ...updates };
-  localStorage.setItem('anihan_products', JSON.stringify(products));
-  return products[index];
+export async function addProduct(productObj) {
+  const { data, error } = await sb.from('products').insert({
+    ...productRow(productObj),
+    owner_id: productObj.ownerId ?? null,
+    farmer_product_id: productObj.farmerProductId ?? null
+  }).select().single();
+  if (error) { console.warn(error.message); return null; }
+  await load('products');
+  return toProduct(data);
 }
 
-/**
- * Archive a product by id (soft archive, preserves item so it is not lost)
- * @param {number} id - Product id to archive
- * @returns {Object|null} Archived product or null
- */
-export function archiveProduct(id) {
-  const products = getProducts(true);
-  const index = products.findIndex(p => p.id === id);
-  if (index === -1) return null;
-  
-  products[index].archived = true;
-  products[index].archivedAt = new Date().toISOString();
-  localStorage.setItem('anihan_products', JSON.stringify(products));
-  return products[index];
+export async function updateProduct(id, updates) {
+  const row = {};
+  ['name', 'category', 'price', 'unit', 'stock', 'farmer', 'origin', 'tag', 'emoji', 'description', 'image']
+    .forEach((k) => { if (updates[k] !== undefined) row[k] = updates[k]; });
+  const { data, error } = await sb.from('products').update(row).eq('id', id).select().single();
+  if (error) { console.warn(error.message); return null; }
+  await load('products');
+  return toProduct(data);
 }
 
-/**
- * Restore an archived product by id
- * @param {number} id - Product id to restore
- * @returns {Object|null} Restored product or null
- */
-export function restoreProduct(id) {
-  const products = getProducts(true);
-  const index = products.findIndex(p => p.id === id);
-  if (index === -1) return null;
-  
-  products[index].archived = false;
-  delete products[index].archivedAt;
-  localStorage.setItem('anihan_products', JSON.stringify(products));
-  return products[index];
+export async function archiveProduct(id) {
+  const { data, error } = await sb.from('products')
+    .update({ archived: true, archived_at: new Date().toISOString() }).eq('id', id).select().single();
+  if (error) { console.warn(error.message); return null; }
+  await load('products');
+  return toProduct(data);
 }
 
-/**
- * Delete a product by id (permanent delete)
- * @param {number} id - Product id to delete
- * @returns {boolean} True if deleted, false if not found
- */
-export function deleteProduct(id) {
-  const products = getProducts(true);
-  const filtered = products.filter(p => p.id !== id);
-  if (filtered.length === products.length) return false;
-  
-  localStorage.setItem('anihan_products', JSON.stringify(filtered));
+export async function restoreProduct(id) {
+  const { data, error } = await sb.from('products')
+    .update({ archived: false, archived_at: null }).eq('id', id).select().single();
+  if (error) { console.warn(error.message); return null; }
+  await load('products');
+  return toProduct(data);
+}
+
+export async function deleteProduct(id) {
+  const { error } = await sb.from('products').delete().eq('id', id);
+  if (error) { console.warn(error.message); return false; }
+  await load('products');
   return true;
 }
 
 // ========================================
-// ORDER CRUD OPERATIONS
+// ORDERS
 // ========================================
-
-/**
- * Get all orders from localStorage
- * @returns {Array} Array of order objects
- */
 export function getOrders() {
-  const data = localStorage.getItem('anihan_orders');
-  return data ? JSON.parse(data) : [];
+  return state.orders.slice();
 }
 
-/**
- * Add a new order
- * @param {Object} orderObj - Order object (must include userId, userName, items, total, deliveryAddress, phone, paymentMethod)
- * @returns {Object} The created order with generated id and timestamp
- */
-export function addOrder(orderObj) {
-  const orders = getOrders();
-  const newOrder = {
-    ...orderObj,
-    id: `#AN-${Date.now().toString().slice(-6)}`,
-    createdAt: new Date().toISOString(),
-    status: orderObj.status || 'Pending'
-  };
-  orders.push(newOrder);
-  localStorage.setItem('anihan_orders', JSON.stringify(orders));
-  return newOrder;
-}
-
-/**
- * Update order status
- * @param {string} orderId - Order id to update
- * @param {string} newStatus - New status (Pending, Processing, Delivered, Cancelled)
- * @returns {Object|null} Updated order or null if not found
- */
-export function updateOrderStatus(orderId, newStatus) {
-  const orders = getOrders();
-  const index = orders.findIndex(o => o.id === orderId);
-  if (index === -1) return null;
-  
-  orders[index].status = newStatus;
-  orders[index].updatedAt = new Date().toISOString();
-  localStorage.setItem('anihan_orders', JSON.stringify(orders));
-  return orders[index];
-}
-
-/**
- * Cancel an order, record who cancelled it and why, and put the items back into stock.
- * Only Pending or Processing orders can be cancelled.
- * @param {string} orderId - Order id to cancel
- * @param {string} reason - Reason for cancelling
- * @param {string} cancelledBy - 'admin' or 'buyer'
- * @returns {Object} { success, order } or { success: false, error }
- */
-export function cancelOrder(orderId, reason, cancelledBy = 'admin') {
-  const orders = getOrders();
-  const index = orders.findIndex(o => o.id === orderId);
-  if (index === -1) return { success: false, error: 'Order not found' };
-
-  const order = orders[index];
-  if (order.status !== 'Pending' && order.status !== 'Processing') {
-    return { success: false, error: `A ${order.status} order cannot be cancelled` };
-  }
-
-  // Restore stock. Read the raw list so archived products are kept and restored too.
-  const products = JSON.parse(localStorage.getItem('anihan_products') || '[]');
-  (order.items || []).forEach(item => {
-    const product = products.find(p => p.id === item.productId);
-    if (product) product.stock = (Number(product.stock) || 0) + (Number(item.quantity) || 0);
-  });
-  localStorage.setItem('anihan_products', JSON.stringify(products));
-
-  order.status = 'Cancelled';
-  order.cancelReason = (reason || '').trim() || 'No reason given';
-  order.cancelledBy = cancelledBy;
-  order.updatedAt = new Date().toISOString();
-  orders[index] = order;
-  localStorage.setItem('anihan_orders', JSON.stringify(orders));
-  return { success: true, order };
-}
-
-// ========================================
-// USER CRUD OPERATIONS
-// ========================================
-
-/**
- * Get all users from localStorage
- * @returns {Array} Array of user objects
- */
-export function getUsers() {
-  const data = localStorage.getItem('anihan_users');
-  return data ? JSON.parse(data) : [];
-}
-
-/**
- * Add a new user
- * @param {Object} userObj - User object (must include name, email, passwordHash, phone, address)
- * @returns {Object} The created user (without password) with generated id and timestamp
- */
-export function addUser(userObj) {
-  const users = getUsers();
-  const newUser = {
-    ...userObj,
-    id: `user_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-    createdAt: new Date().toISOString()
-  };
-  users.push(newUser);
-  localStorage.setItem('anihan_users', JSON.stringify(users));
-  
-  // Return user without password
-  const { passwordHash, ...userWithoutPassword } = newUser;
-  return userWithoutPassword;
-}
-
-/**
- * Find user by email or username
- * @param {string} identifier - Email or username to search for
- * @returns {Object|null} User object or null if not found
- */
-export function findUserByEmail(identifier) {
-  if (!identifier) return null;
-  const clean = identifier.trim().toLowerCase();
-  const users = getUsers();
-  return users.find(u => 
-    (u.email && u.email.toLowerCase() === clean) ||
-    (u.username && u.username.toLowerCase() === clean)
-  ) || null;
-}
-
-// ========================================
-// SESSION MANAGEMENT
-// ========================================
-
-/**
- * Get current session
- * @returns {Object|null} Current user session or null
- */
-export function getSession() {
-  const data = localStorage.getItem('anihan_session');
-  return data ? JSON.parse(data) : null;
-}
-
-/**
- * Set current session
- * @param {Object} userObj - User object to store in session (should include id, name, email, role)
- */
-export function setSession(userObj) {
-  localStorage.setItem('anihan_session', JSON.stringify(userObj));
-}
-
-/**
- * Clear current session (logout)
- */
-export function clearSession() {
-  localStorage.removeItem('anihan_session');
-}
-
-// ========================================
-// ORDER QUERIES
-// ========================================
-
-/**
- * Get orders for a specific user
- * @param {string} userId - User id to filter orders by
- * @returns {Array} Array of order objects for the user, sorted by createdAt descending
- */
 export function getUserOrders(userId) {
-  const orders = getOrders();
-  return orders
-    .filter(o => o.userId === userId)
+  return state.orders
+    .filter((o) => o.userId === userId)
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
-// ========================================
-// PRODUCT HELPERS
-// ========================================
-
 /**
- * Get next available product ID
- * @returns {number} Next product ID
+ * Place an order. The database checks stock and uses the real prices.
+ * @param {Array<{productId:number, quantity:number}>} items
+ * @returns {Promise<{success:boolean, order?:Object, error?:string}>}
  */
-export function getNextProductId() {
-  const products = getProducts(true);
-  return Math.max(...products.map(p => p.id), 0) + 1;
+export async function placeOrder(items) {
+  const { data, error } = await sb.rpc('place_order', {
+    p_items: items.map((i) => ({ productId: i.productId, quantity: i.quantity }))
+  });
+  if (error) return { success: false, error: error.message };
+  await Promise.all([load('orders'), load('products')]);
+  return { success: true, order: toOrder(data) };
+}
+
+/** Admin: move an order to Processing (approve) or Delivered. */
+export async function updateOrderStatus(orderId, newStatus) {
+  const { data, error } = await sb.from('orders')
+    .update({ status: newStatus, updated_at: new Date().toISOString() })
+    .eq('id', orderId).select().single();
+  if (error) { console.warn(error.message); return null; }
+  await load('orders');
+  return toOrder(data);
+}
+
+/** Cancel an order and return the items to stock (done safely inside the database). */
+export async function cancelOrder(orderId, reason) {
+  const { data, error } = await sb.rpc('cancel_order', { p_order_id: orderId, p_reason: reason });
+  if (error) return { success: false, error: error.message };
+  await Promise.all([load('orders'), load('products')]);
+  return { success: true, order: toOrder(data) };
 }
 
 // ========================================
-// USER UPDATE OPERATIONS
+// USERS / PROFILES
 // ========================================
-
-/**
- * Update user information
- * @param {string} userId - User ID to update
- * @param {Object} updates - Fields to update (name, phone, address)
- * @returns {Object|null} Updated user (without password) or null if not found
- */
-export function updateUser(userId, updates) {
-  const users = getUsers();
-  const index = users.findIndex(u => u.id === userId);
-  if (index === -1) return null;
-  
-  users[index] = { ...users[index], ...updates };
-  localStorage.setItem('anihan_users', JSON.stringify(users));
-  
-  // Update session if current user
-  const session = getSession();
-  if (session && session.id === userId) {
-    const updatedSession = { ...session, ...updates };
-    setSession(updatedSession);
-  }
-  
-  // Return without password
-  const { passwordHash, ...userWithoutPassword } = users[index];
-  return userWithoutPassword;
+export function getUsers() {
+  return state.users.slice();
 }
 
-/**
- * Update user password
- * @param {string} userId - User ID
- * @param {string} newPasswordHash - New hashed password
- * @returns {boolean} Success status
- */
-export function updateUserPassword(userId, newPasswordHash) {
-  const users = getUsers();
-  const index = users.findIndex(u => u.id === userId);
-  if (index === -1) return false;
-  
-  users[index].passwordHash = newPasswordHash;
-  localStorage.setItem('anihan_users', JSON.stringify(users));
-  return true;
+export function findUserByEmail(email) {
+  const clean = (email || '').trim().toLowerCase();
+  if (state.session && state.session.email.toLowerCase() === clean) return state.session;
+  return state.users.find((u) => u.email.toLowerCase() === clean) || null;
+}
+
+/** Update the signed-in person's own name, phone or address. */
+export async function updateUser(userId, updates) {
+  const row = {};
+  ['name', 'phone', 'address'].forEach((k) => { if (updates[k] !== undefined) row[k] = updates[k]; });
+  const { data, error } = await sb.from('profiles').update(row).eq('id', userId).select().single();
+  if (error) { console.warn(error.message); return null; }
+  if (state.session?.id === userId) state.session = toUser(data);
+  return toUser(data);
 }
 
 // ========================================
-// STOCK MANAGEMENT
+// FARMER SUBMISSIONS
 // ========================================
-
-/**
- * Update product stock by adding or subtracting a quantity
- * @param {number} productId - Product id to update
- * @param {number} quantityDelta - Amount to add (positive) or subtract (negative)
- * @returns {Object|null} Updated product or null if not found or stock would be negative
- */
-export function updateProductStock(productId, quantityDelta) {
-  const products = getProducts();
-  const index = products.findIndex(p => p.id === productId);
-  if (index === -1) return null;
-  
-  const newStock = products[index].stock + quantityDelta;
-  
-  // Prevent negative stock
-  if (newStock < 0) return null;
-  
-  products[index].stock = newStock;
-  localStorage.setItem('anihan_products', JSON.stringify(products));
-  return products[index];
-}
-
-/**
- * Get products with stock below a threshold
- * @param {number} threshold - Stock threshold (default 10)
- * @returns {Array} Array of low stock products
- */
-export function getLowStockProducts(threshold = 10) {
-  return getProducts().filter(p => p.stock < threshold);
-}
-
-// ========================================
-// FARMER PRODUCT SUBMISSIONS
-// ========================================
-
-/**
- * Get all farmer product submissions
- * @returns {Array} Array of farmer product submissions
- */
 export function getFarmerProducts() {
-  const data = localStorage.getItem('anihan_farmer_products');
-  return data ? JSON.parse(data) : [];
+  return state.farmerProducts.slice();
 }
 
-/**
- * Add a new farmer product submission (status: pending)
- * @param {Object} product - Product details from farmer
- * @returns {Object} The created submission
- */
-export function addFarmerProduct(product) {
-  const products = getFarmerProducts();
-  const newProduct = {
-    ...product,
-    id: `fp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    status: 'pending',
-    submittedAt: new Date().toISOString()
-  };
-  products.push(newProduct);
-  localStorage.setItem('anihan_farmer_products', JSON.stringify(products));
-  return newProduct;
-}
-
-/**
- * Get farmer product submissions by farmer ID
- * @param {string} farmerId - Farmer user ID
- * @returns {Array} Array of submissions for this farmer
- */
 export function getFarmerProductsByUser(farmerId) {
-  return getFarmerProducts().filter(p => p.farmerId === farmerId);
+  return state.farmerProducts.filter((p) => p.farmerId === farmerId);
 }
 
-/**
- * Approve a farmer product submission and add to main catalog
- * @param {string} farmerProductId - Farmer product submission ID
- * @returns {Object|null} The new main catalog product, or null on failure
- */
-export function approveFarmerProduct(farmerProductId) {
-  const farmerProducts = getFarmerProducts();
-  const index = farmerProducts.findIndex(p => p.id === farmerProductId);
-  if (index === -1) return null;
-
-  const fp = farmerProducts[index];
-  fp.status = 'approved';
-  fp.approvedAt = new Date().toISOString();
-  localStorage.setItem('anihan_farmer_products', JSON.stringify(farmerProducts));
-
-  // Add to main product catalog
-  const mainProduct = {
-    id: getNextProductId(),
-    name: fp.name,
-    category: fp.category,
-    price: fp.price,
-    unit: fp.unit,
-    stock: fp.stock,
-    farmer: fp.farmerName,
-    origin: fp.origin,
-    tag: fp.tag || 'Farm fresh',
-    emoji: fp.emoji || '🌿',
-    image: fp.image,
-    description: fp.description,
-    farmerProductId: fp.id
-  };
-  addProduct(mainProduct);
-
-  return mainProduct;
+export async function addFarmerProduct(product) {
+  const me = state.session;
+  if (!me) return null;
+  const { data, error } = await sb.from('farmer_products').insert({
+    farmer_id: me.id, farmer_name: me.name, farmer_email: me.email,
+    ...productRow(product)
+  }).select().single();
+  if (error) { console.warn(error.message); return null; }
+  await load('farmer_products');
+  return toFarmerProduct(data);
 }
 
-/**
- * Reject a farmer product submission
- * @param {string} farmerProductId - Farmer product submission ID
- * @returns {boolean} True if rejected, false if not found
- */
-export function rejectFarmerProduct(farmerProductId) {
-  const farmerProducts = getFarmerProducts();
-  const index = farmerProducts.findIndex(p => p.id === farmerProductId);
-  if (index === -1) return false;
+/** Admin: approve a submission and publish it to the shop. */
+export async function approveFarmerProduct(farmerProductId) {
+  const fp = state.farmerProducts.find((p) => p.id === farmerProductId);
+  if (!fp) return null;
 
-  farmerProducts[index].status = 'rejected';
-  farmerProducts[index].rejectedAt = new Date().toISOString();
-  localStorage.setItem('anihan_farmer_products', JSON.stringify(farmerProducts));
+  const published = await addProduct({
+    name: fp.name, category: fp.category, price: fp.price, unit: fp.unit, stock: fp.stock,
+    farmer: fp.farmerName, origin: fp.origin, tag: fp.tag || 'Farm fresh', emoji: fp.emoji || '🌿',
+    image: fp.image, description: fp.description, ownerId: fp.farmerId, farmerProductId: fp.id
+  });
+  if (!published) return null;
+
+  const { error } = await sb.from('farmer_products')
+    .update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', farmerProductId);
+  if (error) console.warn(error.message);
+  await load('farmer_products');
+  return published;
+}
+
+export async function rejectFarmerProduct(farmerProductId) {
+  const { error } = await sb.from('farmer_products')
+    .update({ status: 'rejected', reviewed_at: new Date().toISOString() }).eq('id', farmerProductId);
+  if (error) { console.warn(error.message); return false; }
+  await load('farmer_products');
   return true;
 }
