@@ -38,6 +38,7 @@ import {
 } from './auth.js';
 
 import { renderAdminDashboard, initAdminUI } from './admin-ui.js';
+import { renderFarmerDashboard, initFarmerUI, renderSubmitPreview } from './farmer-ui.js';
 
 // Connect to the cloud database, restore the login and load data
 await initDatabase();
@@ -84,7 +85,7 @@ const adminView = document.getElementById("adminView");
 const farmerView = document.getElementById("farmerView");
 
 function showView(viewName) {
-  document.body.classList.toggle('is-admin', viewName === 'admin' && isAdmin());
+  document.body.classList.toggle('is-admin', (viewName === 'admin' && isAdmin()) || (viewName === 'farmer' && isAuthenticated()));
   if (viewName === 'admin') {
     if (!isAdmin()) {
       document.getElementById("adminLoginDialog")?.showModal();
@@ -1575,89 +1576,58 @@ function loadFarmerData() {
   const user = getCurrentUser();
   if (!user) return;
 
-  const greeting = document.getElementById("farmerGreetingTitle");
-  if (greeting) {
-    greeting.innerHTML = `Welcome, ${user.name} <span>🌾</span>`;
-  }
+  renderFarmerDashboard();
 
-  // Only this farmer's own products
-  const allSubmissions = getFarmerProducts();
-  const mySubmissions = allSubmissions.filter(p => p.farmerId === user.id || p.farmerEmail === user.email);
-
-  const total = mySubmissions.length;
-  const approved = mySubmissions.filter(p => p.status === 'approved').length;
-  const pending = mySubmissions.filter(p => p.status === 'pending').length;
-  const rejected = mySubmissions.filter(p => p.status === 'rejected').length;
-
-  if (document.getElementById("fStatTotal")) document.getElementById("fStatTotal").textContent = total;
-  if (document.getElementById("fStatApproved")) document.getElementById("fStatApproved").textContent = approved;
-  if (document.getElementById("fStatPending")) document.getElementById("fStatPending").textContent = pending;
-  if (document.getElementById("fStatRejected")) document.getElementById("fStatRejected").textContent = rejected;
-
-  // Recent submissions in Overview
-  const recentSubs = document.getElementById("farmerRecentSubs");
-  if (recentSubs) {
-    if (mySubmissions.length === 0) {
-      recentSubs.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#879188;padding:16px;">No submissions yet</td></tr>`;
-    } else {
-      recentSubs.innerHTML = mySubmissions.slice(-5).reverse().map(p => {
-        const statusClass = p.status === 'approved' ? 'approved' : (p.status === 'rejected' ? 'cancelled' : 'pending');
-        return `<tr>
-          <td>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <img src="${p.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'}" style="width:30px;height:30px;border-radius:6px;object-fit:cover;">
-              <div><strong>${p.name}</strong><br><small style="color:#879188;">${peso(p.price)} / ${p.unit}</small></div>
-            </div>
-          </td>
-          <td><span class="status ${statusClass}">${p.status.toUpperCase()}</span></td>
-          <td>${getTimeAgo(p.submittedAt)}</td>
-        </tr>`;
-      }).join('');
-    }
-  }
-
-  // My Products table
-  const productsTable = document.getElementById("farmerProductsTable");
-  const emptyState = document.getElementById("farmerProductsEmpty");
-  if (productsTable) {
-    if (mySubmissions.length === 0) {
-      productsTable.innerHTML = '';
-      if (emptyState) emptyState.style.display = 'block';
-    } else {
-      if (emptyState) emptyState.style.display = 'none';
-      productsTable.innerHTML = mySubmissions.slice().reverse().map(p => {
-        const statusClass = p.status === 'approved' ? 'approved' : (p.status === 'rejected' ? 'cancelled' : 'pending');
-        return `<tr>
-          <td>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <img src="${p.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=100&q=80'}" style="width:30px;height:30px;border-radius:6px;object-fit:cover;">
-              <strong>${p.name}</strong>
-            </div>
-          </td>
-          <td>${p.category}</td>
-          <td>${peso(p.price)} / ${p.unit}</td>
-          <td>${p.stock} units</td>
-          <td><span class="status ${statusClass}">${p.status.toUpperCase()}</span></td>
-          <td>${getTimeAgo(p.submittedAt)}</td>
-        </tr>`;
-      }).join('');
-    }
-  }
+  const nameEl = document.getElementById("fmMeName");
+  if (nameEl) nameEl.textContent = user.name || 'Farmer';
+  const av = document.getElementById("fmAvatar");
+  if (av) av.textContent = (user.name || 'F').trim().charAt(0).toUpperCase();
+  const dateEl = document.getElementById("fmDate");
+  if (dateEl) dateEl.textContent = new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' });
 }
+
+const FARMER_TAB_INFO = {
+  fOverview: ['Overview', 'Your farm at a glance.'],
+  fMyProducts: ['My products', 'Track every product you submitted.'],
+  fSubmit: ['Submit product', 'Add a new harvest for the shop.']
+};
 
 // Farmer tab switching
 function activateFarmerTab(tabId) {
-  document.querySelectorAll("#farmerTabsBar .admin-tab").forEach(btn => {
+  document.querySelectorAll("#fmNav .adm-nav-item").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.fpanel === tabId);
   });
   document.querySelectorAll(".farmer-panel-section").forEach(sec => {
     sec.classList.toggle("hidden", sec.id !== tabId);
   });
+  const info = FARMER_TAB_INFO[tabId] || FARMER_TAB_INFO.fOverview;
+  const t = document.getElementById("fmTitle"); if (t) t.textContent = info[0];
+  const st = document.getElementById("fmSubtitle"); if (st) st.textContent = info[1];
+  document.getElementById("farmerView")?.classList.remove("nav-open");
+  window.scrollTo({ top: 0 });
   loadFarmerData();
 }
 
-document.querySelectorAll("#farmerTabsBar .admin-tab").forEach(btn => {
+document.querySelectorAll("#fmNav .adm-nav-item").forEach(btn => {
   btn.addEventListener("click", () => activateFarmerTab(btn.dataset.fpanel));
+});
+document.querySelectorAll("[data-fgo]").forEach(btn => {
+  btn.addEventListener("click", () => activateFarmerTab(btn.dataset.fgo));
+});
+document.getElementById("fmBurger")?.addEventListener("click", () => document.getElementById("farmerView")?.classList.add("nav-open"));
+document.getElementById("fmScrim")?.addEventListener("click", () => document.getElementById("farmerView")?.classList.remove("nav-open"));
+document.getElementById("fmLogout")?.addEventListener("click", () => document.getElementById("logoutButton")?.click());
+
+// Pre-fill the submit form from a product that was not approved
+initFarmerUI({
+  resubmit: (sub) => {
+    const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+    set("fSubName", sub.name); set("fSubCategory", sub.category); set("fSubPrice", sub.price); set("fSubUnit", sub.unit);
+    set("fSubStock", sub.stock); set("fSubOrigin", sub.origin); set("fSubTag", sub.tag); set("fSubDescription", sub.description);
+    activateFarmerTab("fSubmit");
+    renderSubmitPreview();
+    notify("Details copied. Please choose a photo again, then submit.");
+  }
 });
 
 // Farmer Submit Product Form Handler (Using Selects + Direct Photo Upload/Presets, No Emoji)

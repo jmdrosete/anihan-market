@@ -743,77 +743,90 @@
       </main>
 
       <!-- ============== FARMER VIEW ============== -->
-      <main id="farmerView" class="admin-view hidden">
-        <div class="admin-header">
-          <div>
-            <span class="eyebrow">FARMER DASHBOARD</span>
-            <h1 id="farmerGreetingTitle">Welcome, Farmer <span>🌾</span></h1>
-            <p>Manage your products and track your submissions.</p>
-          </div>
-          <button class="back-to-shop" id="farmerBackToShop">← Browse Marketplace</button>
-        </div>
-        <div class="admin-tabs" id="farmerTabsBar">
-          <button class="admin-tab active" data-fpanel="fOverview">Overview</button>
-          <button class="admin-tab" data-fpanel="fMyProducts">My Products</button>
-          <button class="admin-tab" data-fpanel="fSubmit">Submit Product</button>
-        </div>
-
-        <!-- Farmer Overview -->
-        <section id="fOverview" class="admin-panel farmer-panel-section">
-          <div class="stats-grid">
-            <article class="stat-card"><span class="stat-label">Total Submitted</span><strong id="fStatTotal">0</strong></article>
-            <article class="stat-card"><span class="stat-label">Approved ✓</span><strong id="fStatApproved" style="color:#48804f;">0</strong></article>
-            <article class="stat-card"><span class="stat-label">Pending Review</span><strong id="fStatPending" style="color:#a6752f;">0</strong></article>
-            <article class="stat-card"><span class="stat-label">Rejected</span><strong id="fStatRejected" style="color:#b91c1c;">0</strong></article>
-          </div>
-          <div class="admin-note" style="margin-top: 20px;">
-            <span>💡</span>
-            <div>
-              <strong>How it works</strong>
-              <p>Submit your products for review. Once approved by an admin, your products will appear in the marketplace for buyers to purchase. You'll earn 90% of every sale!</p>
-            </div>
-          </div>
-          <div class="admin-content-grid" style="margin-top: 20px;">
-            <article class="panel-card">
-              <div class="panel-heading"><div><h3>Recent Submissions</h3><p>Your latest product submissions.</p></div></div>
-              <div class="table-wrap">
-                <table><thead><tr><th>Product</th><th>Status</th><th>Date</th></tr></thead>
-                <tbody id="farmerRecentSubs"></tbody></table>
+      <main id="farmerView" class="admin-view adm hidden">
+        <div class="adm-shell">
+          <aside class="adm-side" id="fmSide">
+            <a class="brand adm-brand" href="#" aria-label="Anihan Market"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a>
+            <span class="adm-side-label">MY FARM</span>
+            <nav class="adm-nav" id="fmNav" aria-label="Farmer menu">
+              <button class="adm-nav-item active" data-fpanel="fOverview"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Overview</span></button>
+              <button class="adm-nav-item" data-fpanel="fMyProducts"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><span>My products</span></button>
+              <button class="adm-nav-item" data-fpanel="fSubmit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Submit product</span></button>
+            </nav>
+            <div class="adm-side-foot">
+              <div class="adm-live" id="fmLive"><span class="adm-live-dot"></span><span>Live · updates instantly</span></div>
+              <button class="adm-side-btn" id="farmerBackToShop">🛍 View marketplace</button>
+              <div class="adm-me">
+                <span class="adm-avatar" id="fmAvatar">F</span>
+                <div><strong id="fmMeName">Farmer</strong><small>Farmer</small></div>
+                <button class="adm-logout" id="fmLogout" title="Log out" aria-label="Log out">⎋</button>
               </div>
-            </article>
-            <article class="panel-card">
-              <div class="panel-heading"><div><h3>Quick Actions</h3></div></div>
-              <div style="display: flex; flex-direction: column; gap: 12px; padding: 10px 0;">
-                <button class="checkout-button" id="fQuickSubmit" style="margin: 0;">Submit New Product <span>→</span></button>
-                <button class="back-to-shop" id="fQuickBrowse" style="width: 100%; text-align: center;">🛍 Browse Marketplace</button>
+            </div>
+          </aside>
+          <div class="adm-scrim" id="fmScrim"></div>
+
+          <div class="adm-main">
+            <header class="adm-topbar">
+              <button class="adm-burger" id="fmBurger" aria-label="Open menu">☰</button>
+              <div class="adm-titles"><h1 id="fmTitle">Overview</h1><p id="fmSubtitle">Your farm at a glance.</p></div>
+              <div class="adm-top-right"><span class="adm-date" id="fmDate"></span></div>
+            </header>
+
+            <!-- Overview -->
+            <section id="fOverview" class="admin-panel farmer-panel-section">
+              <div class="fm-hero">
+                <div><span class="eyebrow">FARMER WORKSPACE</span><h2 id="farmerGreetingTitle">Hello</h2><p id="fmHeroText"></p></div>
+                <button class="checkout-button" id="fQuickSubmit">＋ Submit new product</button>
               </div>
-            </article>
-          </div>
-        </section>
 
-        <!-- Farmer My Products -->
-        <section id="fMyProducts" class="admin-panel farmer-panel-section hidden">
-          <div class="panel-card">
-            <div class="panel-heading">
-              <div><h3>My Submitted Products</h3><p>Track the status of your product submissions.</p></div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Submitted</th></tr></thead>
-                <tbody id="farmerProductsTable"></tbody>
-              </table>
-            </div>
-            <div id="farmerProductsEmpty" class="empty-state" style="display:none;"><strong>No products submitted yet</strong>Submit your first product to get started!</div>
-          </div>
-        </section>
+              <div class="adm-kpis">
+                <article class="adm-kpi"><div class="adm-kpi-top"><span>Live in the shop</span><i class="adm-kpi-ic green">✓</i></div><strong id="fStatApproved">0</strong><small id="fmUnits" class="adm-delta flat">0 units in stock</small></article>
+                <article class="adm-kpi"><div class="adm-kpi-top"><span>In review</span><i class="adm-kpi-ic gold">◔</i></div><strong id="fStatPending">0</strong><small class="adm-delta flat">Waiting for the admin</small></article>
+                <article class="adm-kpi"><div class="adm-kpi-top"><span>Total submitted</span><i class="adm-kpi-ic blue">▤</i></div><strong id="fStatTotal">0</strong><small class="adm-delta flat">All time</small></article>
+                <article class="adm-kpi"><div class="adm-kpi-top"><span>Not approved</span><i class="adm-kpi-ic red">✕</i></div><strong id="fStatRejected">0</strong><small class="adm-delta flat">You can submit again</small></article>
+              </div>
 
-        <!-- Farmer Submit Product -->
-        <section id="fSubmit" class="admin-panel farmer-panel-section hidden">
-          <div class="panel-card">
-            <div class="panel-heading">
-              <div><h3>Submit New Product</h3><p>Fill in the details below. Your product will be reviewed by an admin before appearing in the marketplace.</p></div>
-            </div>
-            <form id="farmerSubmitForm" style="max-width: 600px;">
+              <div class="adm-grid-2 fm-grid">
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>Live in the shop</h3><p>What buyers can order right now</p></div><button class="text-button" data-fgo="fMyProducts">All products →</button></div>
+                  <div id="fmLiveList"></div>
+                </article>
+                <article class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>How selling works</h3><p>From your farm to the buyer</p></div></div>
+                  <ol class="fm-steps">
+                    <li><b>1</b><div><strong>Submit your harvest</strong><small>Add a photo, price and stock.</small></div></li>
+                    <li><b>2</b><div><strong>Admin reviews it</strong><small>Usually the same day.</small></div></li>
+                    <li><b>3</b><div><strong>It goes live</strong><small>Buyers can see and order it.</small></div></li>
+                    <li><b>4</b><div><strong>You earn 90%</strong><small>10% keeps the marketplace running.</small></div></li>
+                  </ol>
+                </article>
+              </div>
+
+              <article class="panel-card adm-card">
+                <div class="panel-heading"><div><h3>Recent submissions</h3><p>Your latest products</p></div></div>
+                <div class="table-wrap"><table><thead><tr><th>Product</th><th>Status</th><th>Submitted</th></tr></thead><tbody id="farmerRecentSubs"></tbody></table></div>
+              </article>
+            </section>
+
+            <!-- My products -->
+            <section id="fMyProducts" class="admin-panel farmer-panel-section hidden">
+              <div class="adm-toolbar">
+                <label class="adm-search"><span>⌕</span><input id="fmSearch" type="search" placeholder="Search your products…" aria-label="Search your products"></label>
+                <div class="adm-chips" id="fmChips">
+                  <button class="active" data-fstatus="all">All <b>0</b></button><button data-fstatus="pending">In review <b>0</b></button>
+                  <button data-fstatus="approved">Approved <b>0</b></button><button data-fstatus="rejected">Not approved <b>0</b></button>
+                </div>
+                <button class="primary-small" data-fgo="fSubmit">＋ Submit product</button>
+              </div>
+              <div id="farmerProductsTable" class="fm-grid-cards"></div>
+            </section>
+
+            <!-- Submit -->
+            <section id="fSubmit" class="admin-panel farmer-panel-section hidden">
+              <div class="fm-submit">
+                <div class="panel-card adm-card">
+                  <div class="panel-heading"><div><h3>New product</h3><p>An admin reviews it before it appears in the shop.</p></div></div>
+                  <form id="farmerSubmitForm">
               <div style="margin-bottom: 12px;">
                 <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; color: #415d45;">Product Name *</label>
                 <input type="text" id="fSubName" required placeholder="e.g., Fresh Pechay" style="width: 100%; padding: 12px; border: 1px solid #e5e8df; border-radius: 8px; font-size: 12px;">
@@ -908,10 +921,24 @@
               <button type="submit" class="checkout-button">Submit for Review <span>→</span></button>
               <p style="text-align: center; font-size: 10px; color: #879188; margin-top: 12px;">Your product will be reviewed by an admin before it appears in the marketplace.</p>
             </form>
+                </div>
+                <aside class="fm-preview-col">
+                  <span class="eyebrow">PREVIEW</span>
+                  <article class="fm-preview">
+                    <div class="fm-preview-img"><img id="fmPrevImg" src="" alt=""><span id="fmPrevTag" class="fm-prev-tag">Farm fresh</span></div>
+                    <div class="fm-preview-body">
+                      <small id="fmPrevOrigin">Mindoro</small>
+                      <h4 id="fmPrevName">Your product name</h4>
+                      <p id="fmPrevDesc">Your description will appear here.</p>
+                      <div class="fm-preview-foot"><div><strong id="fmPrevPrice">₱0</strong> <span id="fmPrevUnit">/ kg</span></div><em id="fmPrevStock">Stock not set</em></div>
+                    </div>
+                  </article>
+                  <p class="fm-preview-tip">This is how buyers will see your product. A clear, bright photo gets more orders.</p>
+                </aside>
+              </div>
+            </section>
           </div>
-        </section>
-
-        <footer><a class="brand footer-brand" href="#"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a><span>Farmer workspace</span><span>© 2026 Anihan Market</span></footer>
+        </div>
       </main>
 
     </section>
