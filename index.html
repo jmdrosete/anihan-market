@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="landing.css">
   <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="buyer.css">
 </head>
 <body>
   <div class="app-shell">
@@ -393,124 +394,83 @@
       </header>
 
       <!-- ============== BUYER VIEW ============== -->
-      <main id="buyerView">
-        <!-- Modern Buyer Command & Welcome Hero -->
-        <section class="buyer-dashboard-hero">
-          <div class="buyer-hero-card">
-            <div class="buyer-hero-left">
-              <div class="buyer-status-pill">
-                <span class="live-dot"></span>
-                <span>TODAY'S HARVEST READY · DIRECT FROM MINDORO GROWERS</span>
-              </div>
-              <h1 class="buyer-greeting-heading">
-                Good day, <span id="buyerGreetingName">Maria</span>! 🌾
-              </h1>
-              <p class="buyer-greeting-sub">
-                Fresh harvest picked at sunrise across partner farms. Every purchase guarantees 90% direct payout straight to local farming families.
-              </p>
-              <div class="buyer-quick-chips">
-                <div class="quick-chip">
-                  <span class="chip-emoji">📍</span>
-                  <div>
-                    <strong id="buyerDeliveryLocation">Mamburao, Occidental Mindoro</strong>
-                    <small>Standard dispatch: 2:00 PM today</small>
-                  </div>
-                </div>
-                <div class="quick-chip">
-                  <span class="chip-emoji">🚚</span>
-                  <div>
-                    <strong>Direct Farm-to-Door Delivery</strong>
-                    <small>Freshly picked within 24 hours</small>
-                  </div>
-                </div>
-                <div class="quick-chip clickable-chip" id="buyerOrdersChip">
-                  <span class="chip-emoji">📦</span>
-                  <div>
-                    <strong id="buyerActiveOrdersChip">0 Orders Recorded</strong>
-                    <small style="color: var(--green); font-weight: 700;">View order history →</small>
-                  </div>
-                </div>
-              </div>
-            </div>
+      <main id="buyerView" class="bv">
+        <!-- Hero: greeting, search, delivery info and the newest harvest -->
+        <section class="bv-hero">
+          <div class="bv-hero-main">
+            <span class="bv-pill"><span class="live-dot"></span> FRESH FROM MINDORO FARMS</span>
+            <h1 class="bv-title">Good day, <span id="buyerGreetingName">friend</span>!</h1>
+            <p class="bv-sub">Buy straight from the farmers who grew it. 90% of every purchase goes to the farmer.</p>
 
-            <!-- Spotlight Harvest Deal of the Day -->
-            <div class="buyer-hero-spotlight">
-              <div class="spotlight-badge">⭐ HARVEST OF THE DAY</div>
-              <div class="spotlight-card">
-                <img src="https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=400&q=80" alt="Sweet Carabao Mangoes" class="spotlight-img">
-                <div class="spotlight-details">
-                  <span class="spotlight-tag">Fresh Harvest · Victoria, Oriental Mindoro</span>
-                  <h4>Sweet Carabao Mangoes</h4>
-                  <p>World-famous golden mangoes, naturally tree-ripened and sweet.</p>
-                  <div class="spotlight-action">
-                    <div class="spotlight-price">₱120 <small>/ kg</small></div>
-                    <button class="primary-small" id="spotlightAddBtn" data-add="2">＋ Add to Basket</button>
-                  </div>
-                </div>
-              </div>
+            <label class="bv-search">
+              <span class="bv-search-ic">⌕</span>
+              <input id="searchInput" type="search" placeholder="Search vegetables, fruits, rice or a farmer…" aria-label="Search products" autocomplete="off">
+              <button type="button" id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Clear search">✕</button>
+            </label>
+
+            <div class="bv-chips">
+              <div class="bv-chip"><i>📍</i><div><strong id="buyerDeliveryLocation">Your address</strong><small>Delivery address</small></div></div>
+              <button type="button" class="bv-chip bv-chip-btn" id="buyerOrdersChip"><i>📦</i><div><strong id="buyerActiveOrdersChip">0 orders</strong><small>View order history →</small></div></button>
+              <div class="bv-chip"><i>💵</i><div><strong>Cash on delivery</strong><small>Pay when it arrives</small></div></div>
             </div>
           </div>
+
+          <aside class="bv-spot" id="bvSpot" aria-label="Newest harvest"></aside>
         </section>
 
-        <!-- Product Marketplace -->
-        <section class="market-section" id="market">
-          <div class="section-heading">
-            <div>
+        <!-- Product marketplace -->
+        <section class="market-section bv-market" id="market">
+          <div class="bv-bar">
+            <div class="bv-bar-title">
               <span class="eyebrow"><span class="eyebrow-line"></span> FARM FRESH CATALOG</span>
               <h2>Shop the harvest<span class="heading-period">.</span></h2>
-              <p>Direct farmgate produce from verified growers across Mindoro.</p>
+              <p id="resultsLabel">Fresh picks for you</p>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <div class="bv-bar-right">
               <select id="marketSortSelect" class="market-sort-dropdown" aria-label="Sort products">
-                <option value="featured">✨ Featured Harvests</option>
-                <option value="price-asc">₱ Price: Low to High</option>
-                <option value="price-desc">₱ Price: High to Low</option>
-                <option value="stock-desc">📦 In Stock First</option>
-                <option value="name-asc">🔤 Name: A to Z</option>
+                <option value="featured">Newest first</option>
+                <option value="price-asc">Price: low to high</option>
+                <option value="price-desc">Price: high to low</option>
+                <option value="stock-desc">Most in stock</option>
+                <option value="name-asc">Name: A to Z</option>
               </select>
-              <button class="cart-button" id="cartButton"><span>🛍</span> My basket <b id="cartCount">0</b></button>
+              <button class="cart-button bv-cart" id="cartButton"><span>🛍</span> My basket <b id="cartCount">0</b></button>
             </div>
           </div>
 
-          <div class="market-controls">
-            <div class="search-box-wrap" style="flex: 1; max-width: 380px;">
-              <label class="search-box" style="width: 100%; max-width: none;">
-                <span>⌕</span>
-                <input id="searchInput" type="search" placeholder="Search crops, vegetables, fruits, rice, or farmer..." aria-label="Search products">
-                <button type="button" id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Clear search">✕</button>
-              </label>
-            </div>
-            <div class="category-tabs" id="categoryTabs">
-              <button class="category active" data-category="All">🌱 All produce (<span id="catCountAll">20</span>)</button>
-              <button class="category" data-category="Vegetables">🥬 Vegetables (<span id="catCountVeg">6</span>)</button>
-              <button class="category" data-category="Fruits">🥭 Fruits (<span id="catCountFruit">6</span>)</button>
-              <button class="category" data-category="Rice & Grains">🌾 Rice & grains (<span id="catCountRice">4</span>)</button>
-              <button class="category" data-category="Root Crops">🍠 Root Crops (<span id="catCountRoot">4</span>)</button>
-            </div>
-          </div>
-
-          <div class="results-line">
-            <span id="resultsLabel">Fresh picks for you</span>
-            <span>✓ 100% verified Mindoro harvest · Prices direct from growers</span>
+          <div class="bv-cats category-tabs" id="categoryTabs" role="tablist" aria-label="Product categories">
+            <button class="category active" data-category="All"><span>🌱</span> All <b id="catCountAll">0</b></button>
+            <button class="category" data-category="Vegetables"><span>🥬</span> Vegetables <b id="catCountVeg">0</b></button>
+            <button class="category" data-category="Fruits"><span>🥭</span> Fruits <b id="catCountFruit">0</b></button>
+            <button class="category" data-category="Rice & Grains"><span>🌾</span> Rice &amp; grains <b id="catCountRice">0</b></button>
+            <button class="category" data-category="Root Crops"><span>🍠</span> Root crops <b id="catCountRoot">0</b></button>
           </div>
 
           <div class="product-grid" id="productGrid"></div>
 
-          <div class="farmer-banner">
+          <div class="farmer-banner bv-banner">
             <div class="farmer-banner-icon">🧑‍🌾</div>
             <div>
               <span class="eyebrow">ARE YOU A LOCAL GROWER?</span>
               <h3>Sell your harvest directly to Mindoro families.</h3>
-              <p>Keep 90% of your earnings with zero middlemen deductions. List your farm harvest today.</p>
+              <p>Keep 90% of every sale. No middlemen. List your harvest and the admin reviews it.</p>
             </div>
             <button id="farmerInfoButton">Join as Farmer <span>↗</span></button>
           </div>
         </section>
+
         <footer>
           <a class="brand footer-brand" href="#"><span class="brand-mark">✳</span><span>Anihan<span class="brand-light">Market</span></span></a>
           <span>Rooted in community. Grown with care.</span>
           <span>© 2026 Anihan Market</span>
         </footer>
+
+        <!-- Mobile basket bar -->
+        <button type="button" class="bv-cartbar" id="cartBar" hidden>
+          <span class="bv-cartbar-l"><b id="cartBarCount">0</b> items</span>
+          <span class="bv-cartbar-m">View basket</span>
+          <span class="bv-cartbar-r" id="cartBarTotal">₱0</span>
+        </button>
       </main>
 
       <!-- ============== ADMIN VIEW ============== -->
