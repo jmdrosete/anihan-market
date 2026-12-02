@@ -368,9 +368,11 @@ export function getFarmerProductsByUser(farmerId) {
 export async function addFarmerProduct(product) {
   const me = state.session;
   if (!me) return null;
+  // farmer_products has farmer_name/farmer_email instead of the shop table's "farmer" column
+  const { farmer: _unused, ...row } = productRow(product);
   const { data, error } = await sb.from('farmer_products').insert({
     farmer_id: me.id, farmer_name: me.name, farmer_email: me.email,
-    ...productRow(product)
+    ...row
   }).select().single();
   if (error) { console.warn(error.message); return null; }
   await load('farmer_products');
