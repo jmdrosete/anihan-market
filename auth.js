@@ -64,8 +64,13 @@ export async function registerUser({ name, email, password, phone, address, role
 // ========================================
 
 async function signIn(email, password) {
-  const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-  if (error) return { error: friendly(error) };
+  const cleanEmail = email.trim().toLowerCase();
+  const { error } = await sb.auth.signInWithPassword({ email: cleanEmail, password });
+  if (error) {
+    // Show what was actually sent (never the password itself) so typing/autofill problems are easy to spot
+    const detail = ` [email sent: ${cleanEmail}, password length: ${password.length}]`;
+    return { error: friendly(error) + (friendly(error) === 'Invalid email or password' ? detail : '') };
+  }
   await reloadForSession();
   const user = getSession();
   if (!user) {

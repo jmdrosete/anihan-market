@@ -240,7 +240,7 @@ document.getElementById("topbarAdminBtn")?.addEventListener("click", () => {
 document.getElementById("userLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("loginEmail").value.trim();
-  const password = document.getElementById("loginPassword").value.trim();
+  const password = document.getElementById("loginPassword").value;
   
   const submitBtn = e.submitter; if (submitBtn) submitBtn.disabled = true;
   const result = await loginUser(email, password);
@@ -273,7 +273,7 @@ document.getElementById("userLoginForm")?.addEventListener("submit", async (e) =
 document.getElementById("adminModalLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("adminModalEmail").value.trim();
-  const password = document.getElementById("adminModalPassword").value.trim();
+  const password = document.getElementById("adminModalPassword").value;
   
   const result = await loginAdmin(email, password);
   if (result.success) {
@@ -293,7 +293,7 @@ document.getElementById("adminModalLoginForm")?.addEventListener("submit", async
 document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("adminEmail").value.trim();
-  const password = document.getElementById("adminPassword").value.trim();
+  const password = document.getElementById("adminPassword").value;
   
   const result = await loginAdmin(email, password);
   if (result.success) {
