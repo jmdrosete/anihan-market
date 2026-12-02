@@ -24,7 +24,9 @@ const state = {
   products: [],
   orders: [],
   users: [],            // admin only
-  farmerProducts: []
+  farmerProducts: [],
+  orderItems: [],       // farmer only: the lines of orders for the farmer's own products
+  salesReady: true      // false until the farmer-sales SQL has been run in Supabase
 };
 
 // ========================================
@@ -68,6 +70,13 @@ const toFarmerProductRaw = (r) => ({
   rejectedAt: r.status === 'rejected' ? r.reviewed_at : undefined
 });
 
+const toOrderItemRaw = (r) => ({
+  id: r.id, orderId: r.order_id, productId: r.product_id, ownerId: r.owner_id, productName: r.product_name,
+  unit: r.unit, quantity: Number(r.quantity), price: Number(r.price), lineTotal: Number(r.line_total),
+  status: r.status, buyerName: r.buyer_name, deliveryAddress: r.delivery_address, phone: r.phone,
+  createdAt: r.created_at, updatedAt: r.updated_at
+});
+
 const toUserRaw = (r) => ({
   id: r.id, name: r.name, email: r.email, phone: r.phone, address: r.address,
   role: r.role, createdAt: r.created_at
@@ -77,6 +86,7 @@ const toProduct = (r) => clean(toProductRaw(r));
 const toOrder = (r) => clean(toOrderRaw(r));
 const toFarmerProduct = (r) => clean(toFarmerProductRaw(r));
 const toUser = (r) => clean(toUserRaw(r));
+const toOrderItem = (r) => clean(toOrderItemRaw(r));
 
 const productRow = (p) => ({
   name: p.name, category: p.category, price: p.price, unit: p.unit, stock: p.stock,
@@ -102,11 +112,14 @@ async function load(table) {
   else if (table === 'orders') query = sb.from('orders').select('*').order('created_at');
   else if (table === 'farmer_products') query = sb.from('farmer_products').select('*').order('submitted_at');
   else if (table === 'profiles') query = sb.from('profiles').select('*').order('created_at');
+  else if (table === 'order_items') query = sb.from('order_items').select('*').order('created_at');
   const { data, error } = await query;
   if (error) {
     console.warn(`Could not load ${table}:`, error.message);
+    if (table === 'order_items') { state.salesReady = false; state.orderItems = []; }
     return;
   }
+  if (table === 'order_items') { state.salesReady = true; state.orderItems = data.map(toOrderItem); }
   if (table === 'products') state.products = data.map(toProduct);
   if (table === 'orders') state.orders = data.map(toOrder);
   if (table === 'farmer_products') state.farmerProducts = data.map(toFarmerProduct);
@@ -117,6 +130,7 @@ async function loadAll() {
   const tables = ['products'];
   if (state.session) tables.push('orders', 'farmer_products');
   if (state.session?.role === 'admin') tables.push('profiles');
+  if (state.session?.role === 'farmer') tables.push('order_items');
   await Promise.all(tables.map(load));
 }
 
@@ -126,9 +140,10 @@ const pending = new Map();
 function subscribe() {
   if (channel) sb.removeChannel(channel);
   channel = sb.channel('anihan-live');
-  ['products', 'orders', 'farmer_products', 'profiles'].forEach((table) => {
+  ['products', 'orders', 'farmer_products', 'profiles', 'order_items'].forEach((table) => {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
       if (table === 'profiles' && state.session?.role !== 'admin') return;
+      if (table === 'order_items' && state.session?.role !== 'farmer') return;
       clearTimeout(pending.get(table));
       pending.set(table, setTimeout(async () => {
         await load(table);
@@ -169,6 +184,7 @@ export async function initDatabase() {
       state.orders = [];
       state.users = [];
       state.farmerProducts = [];
+      state.orderItems = [];
       emit({ table: 'session', type: 'SIGNED_OUT' });
     }
   });
@@ -180,6 +196,7 @@ export async function reloadForSession() {
   state.orders = [];
   state.users = [];
   state.farmerProducts = [];
+  state.orderItems = [];
   await loadAll();
   subscribe();
 }
@@ -196,6 +213,7 @@ export function clearLocalState() {
   state.orders = [];
   state.users = [];
   state.farmerProducts = [];
+  state.orderItems = [];
 }
 
 // ========================================
@@ -323,6 +341,17 @@ export async function updateUser(userId, updates) {
   if (error) { console.warn(error.message); return null; }
   if (state.session?.id === userId) state.session = toUser(data);
   return toUser(data);
+}
+
+// ========================================
+// FARMER SALES (live order lines for the signed-in farmer's own products)
+// ========================================
+export function getFarmerSales() {
+  return state.orderItems.slice();
+}
+
+export function isSalesReady() {
+  return state.salesReady;
 }
 
 // ========================================

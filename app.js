@@ -1588,6 +1588,7 @@ function loadFarmerData() {
 
 const FARMER_TAB_INFO = {
   fOverview: ['Overview', 'Your farm at a glance.'],
+  fOrders: ['Orders', 'Live orders for your products.'],
   fMyProducts: ['My products', 'Track every product you submitted.'],
   fSubmit: ['Submit product', 'Add a new harvest for the shop.']
 };
@@ -2017,6 +2018,15 @@ onDataChange((info) => {
   if (farmerView && !farmerView.classList.contains("hidden")) loadFarmerData();
   if (document.getElementById("orderHistoryDialog")?.open) renderOrderHistory();
   if (document.getElementById("cartDialog")?.open) renderCart();
+
+  // Farmer: new order lines for their own products arrive live
+  if (info.table === 'order_items' && me?.role === 'farmer' && info.row) {
+    if (info.type === 'INSERT') {
+      notify(`New order: ${info.row.product_name} x${info.row.quantity}`);
+    } else if (info.type === 'UPDATE' && info.row.status === 'Processing') {
+      notify(`Order ${info.row.order_id} approved. Please prepare ${info.row.product_name}.`);
+    }
+  }
 
   // Friendly alerts
   if (info.table === 'orders' && me) {

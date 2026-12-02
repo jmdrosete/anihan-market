@@ -26,7 +26,7 @@ const fmtDateTime = (iso) => iso
 const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 /** Revenue and order count for each of the last `days` days (cancelled orders excluded). */
-function dailySeries(orders, days) {
+export function dailySeries(orders, days) {
   const out = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -55,7 +55,7 @@ const ordersFilter = { status: 'All', q: '' };
 // ========================================
 // OVERVIEW
 // ========================================
-function sparkline(values, color) {
+export function sparkline(values, color) {
   const w = 120, h = 36, max = Math.max(...values, 1);
   const step = w / Math.max(values.length - 1, 1);
   const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - 4 - (v / max) * (h - 8)).toFixed(1)}`);
@@ -64,14 +64,14 @@ function sparkline(values, color) {
     <polyline points="0,${h} ${pts.join(' ')} ${w},${h}" fill="${color}" opacity=".12" stroke="none"/></svg>`;
 }
 
-function delta(current, previous) {
+export function delta(current, previous) {
   if (!previous && !current) return { text: 'No sales yet', cls: 'flat' };
   if (!previous) return { text: 'New this week', cls: 'up' };
   const pct = ((current - previous) / previous) * 100;
   return { text: `${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(1)}% vs last week`, cls: pct >= 0 ? 'up' : 'down' };
 }
 
-function barChart(series) {
+export function barChart(series) {
   const W = 680, H = 230, padL = 46, padR = 10, padT = 14, padB = 28;
   const max = Math.max(...series.map((r) => r.value), 1);
   const niceMax = Math.ceil(max / 100) * 100 || 100;
