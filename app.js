@@ -19,6 +19,7 @@ import {
   findUserByEmail,
   getUsers,
   getFarmerProducts,
+  getLastDbError,
   addFarmerProduct,
   getFarmerProductsByUser,
   approveFarmerProduct,
@@ -1157,6 +1158,39 @@ const CROP_PHOTO_PRESETS = [
  * Configure direct file uploader + sample harvest photo presets for a form prefix
  * @param {'addProduct' | 'editProduct' | 'fSub'} prefix
  */
+/**
+ * Shrink a photo to at most 900px on the long side and save it as a JPEG of roughly 100 KB.
+ * Phone photos are several megabytes, which is too big to save in the database.
+ */
+function shrinkImage(file, maxSide = 900) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      let quality = 0.82;
+      let out = canvas.toDataURL('image/jpeg', quality);
+      while (out.length > 220000 && quality > 0.4) {   // about 160 KB of image data
+        quality -= 0.1;
+        out = canvas.toDataURL('image/jpeg', quality);
+      }
+      resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Unreadable image')); };
+    img.src = url;
+  });
+}
+
 function setupImageUploader(prefix) {
   const hiddenInput = document.getElementById(`${prefix}Image`);
   const fileInput = document.getElementById(`${prefix}FileInput`);
@@ -1194,8 +1228,9 @@ function setupImageUploader(prefix) {
   // Trigger file upload dialog on button click
   uploadBtn?.addEventListener('click', () => fileInput?.click());
 
-  // Handle direct file selection via FileReader
-  fileInput?.addEventListener('change', (e) => {
+  // Handle direct file selection. The photo is shrunk first (about 100 KB) so it saves quickly
+  // and the shop does not become slow for everyone.
+  fileInput?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -1204,19 +1239,23 @@ function setupImageUploader(prefix) {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      const dataUrl = evt.target.result;
-      if (hiddenInput) hiddenInput.value = dataUrl;
-      if (previewImg) previewImg.src = dataUrl;
-      if (fileNameEl) fileNameEl.textContent = file.name;
-      if (previewWrap) previewWrap.style.display = 'flex';
-      
-      // Uncheck any preset item
-      presetsContainer?.querySelectorAll('.photo-preset-item').forEach(i => i.classList.remove('selected'));
-      notify("Photo uploaded successfully!");
-    };
-    reader.readAsDataURL(file);
+    let dataUrl;
+    try {
+      dataUrl = await shrinkImage(file);
+    } catch (err) {
+      notify("Could not read that photo. Please try another one.");
+      return;
+    }
+    if (hiddenInput) hiddenInput.value = dataUrl;
+    if (previewImg) previewImg.src = dataUrl;
+    if (fileNameEl) fileNameEl.textContent = file.name;
+    if (previewWrap) previewWrap.style.display = 'flex';
+
+    // Uncheck any preset item
+    presetsContainer?.querySelectorAll('.photo-preset-item').forEach(i => i.classList.remove('selected'));
+    notify("Photo ready!");
+    // tell listeners (such as the live preview) that the value changed
+    hiddenInput?.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
   // Optional remove button
@@ -1747,10 +1786,14 @@ document.getElementById("farmerSubmitForm")?.addEventListener("submit", async (e
     image,
     description
   });
+  const errBox = document.getElementById("farmerSubmitError");
   if (!saved) {
-    notify("Could not submit the product. Make sure your farmer account is logged in.");
+    const reason = getLastDbError() || "Make sure your farmer account is logged in.";
+    notify("Could not submit the product");
+    if (errBox) { errBox.textContent = "Could not submit: " + reason; errBox.classList.remove("hidden"); }
     return;
   }
+  if (errBox) errBox.classList.add("hidden");
 
   notify(`"${name}" submitted successfully! Sent to admin for review.`);
   document.getElementById("farmerSubmitForm").reset();

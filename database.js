@@ -231,6 +231,11 @@ export function getLowStockProducts(threshold = 10) {
   return getProducts().filter((p) => p.stock < threshold);
 }
 
+let lastDbError = '';
+export function getLastDbError() {
+  return lastDbError;
+}
+
 export async function addProduct(productObj) {
   const { data, error } = await sb.from('products').insert({
     ...productRow(productObj),
@@ -374,7 +379,8 @@ export async function addFarmerProduct(product) {
     farmer_id: me.id, farmer_name: me.name, farmer_email: me.email,
     ...row
   }).select().single();
-  if (error) { console.warn(error.message); return null; }
+  if (error) { console.warn(error.message); lastDbError = error.message; return null; }
+  lastDbError = '';
   await load('farmer_products');
   return toFarmerProduct(data);
 }
