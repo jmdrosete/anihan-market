@@ -123,6 +123,8 @@ function renderSales() {
   // sidebar badge: orders that need the farmer to prepare something
   const badge = $('fmOrdersBadge');
   if (badge) { badge.textContent = st.toPrepare; badge.hidden = st.toPrepare === 0; }
+  const phoneBadge = $('mnavFmOrdersBadge');
+  if (phoneBadge) { phoneBadge.textContent = st.toPrepare; phoneBadge.hidden = st.toPrepare === 0; }
 }
 
 function renderOrdersPage() {

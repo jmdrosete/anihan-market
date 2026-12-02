@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="landing.css">
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="buyer.css">
+  <link rel="stylesheet" href="mobile.css">
 </head>
 <body>
   <div class="app-shell">
@@ -465,12 +466,14 @@
           <span>© 2026 Anihan Market</span>
         </footer>
 
-        <!-- Mobile basket bar -->
-        <button type="button" class="bv-cartbar" id="cartBar" hidden>
-          <span class="bv-cartbar-l"><b id="cartBarCount">0</b> items</span>
-          <span class="bv-cartbar-m">View basket</span>
-          <span class="bv-cartbar-r" id="cartBarTotal">₱0</span>
-        </button>
+        <!-- Phone navigation (hidden on desktop) -->
+        <nav class="mnav" id="buyerMnav" aria-label="Main navigation">
+          <button type="button" class="mnav-item active" data-mnav="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Shop</span></button>
+          <button type="button" class="mnav-item" data-mnav="cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Basket</span><b class="mnav-badge" id="mnavCartCount" hidden>0</b></button>
+          <button type="button" class="mnav-item" data-mnav="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><span>Orders</span></button>
+          <button type="button" class="mnav-item" data-mnav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg><span>Profile</span></button>
+          <button type="button" class="mnav-item hidden" id="mnavDash" data-mnav="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></button>
+        </nav>
       </main>
 
       <!-- ============== ADMIN VIEW ============== -->
@@ -700,6 +703,15 @@
 
           </div>
         </div>
+
+        <!-- Phone navigation (hidden on desktop) -->
+        <nav class="mnav" id="admMnav" aria-label="Admin navigation">
+          <button type="button" class="mnav-item active" data-panel="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Overview</span></button>
+          <button type="button" class="mnav-item" data-panel="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Orders</span><b class="mnav-badge" id="mnavOrdersBadge" hidden>0</b></button>
+          <button type="button" class="mnav-item" data-panel="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><span>Products</span></button>
+          <button type="button" class="mnav-item" data-panel="pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span>Approvals</span><b class="mnav-badge" id="mnavPendingBadge" hidden>0</b></button>
+          <button type="button" class="mnav-item" id="admMnavMore" data-more="admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button>
+        </nav>
       </main>
 
       <!-- ============== FARMER VIEW ============== -->
@@ -975,6 +987,15 @@
             </section>
           </div>
         </div>
+
+        <!-- Phone navigation (hidden on desktop) -->
+        <nav class="mnav" id="fmMnav" aria-label="Farmer navigation">
+          <button type="button" class="mnav-item active" data-fpanel="fOverview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Overview</span></button>
+          <button type="button" class="mnav-item" data-fpanel="fOrders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-2 9H8L6 3H3"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Orders</span><b class="mnav-badge" id="mnavFmOrdersBadge" hidden>0</b></button>
+          <button type="button" class="mnav-item" data-fpanel="fMyProducts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg><span>Products</span></button>
+          <button type="button" class="mnav-item" data-fpanel="fSubmit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Submit</span></button>
+          <button type="button" class="mnav-item" data-more="farmer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+        </nav>
       </main>
 
     </section>

@@ -1,0 +1,87 @@
+/* ========================================
+   ANIHAN MARKET - PHONE VIEW
+   Bottom tab bars for the buyer, farmer and admin. On a PC (wider than 960px)
+   none of this applies: the desktop header and sidebars are used instead.
+   ======================================== */
+
+.mnav { display: none; }
+
+@media (max-width: 960px) {
+  /* ---------- Bottom tab bar ---------- */
+  .mnav {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, .96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid #e3e8df; box-shadow: 0 -10px 30px rgba(20, 48, 31, .09);
+  }
+  .mnav-item {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 54px; padding: 6px 2px; border: 0; border-radius: 14px; background: transparent;
+    font: 700 10px 'DM Sans', sans-serif; color: #7a8a7e; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: color .15s, background .15s;
+  }
+  .mnav-item svg { width: 22px; height: 22px; }
+  .mnav-item:active { background: #f0f5ee; }
+  .mnav-item.active { color: #14301f; }
+  .mnav-item.active svg { color: #1f7a4d; }
+  .mnav-item.active::before { content: ''; position: absolute; top: -7px; left: 50%; width: 28px; height: 3px; margin-left: -14px; border-radius: 3px; background: #f5c26e; }
+  .mnav-badge {
+    position: absolute; top: 3px; left: calc(50% + 5px); min-width: 17px; height: 17px; padding: 0 5px; display: grid; place-items: center;
+    border-radius: 999px; background: #ef4444; color: #fff; font: 800 9px 'DM Sans', sans-serif; border: 2px solid #fff; box-sizing: content-box;
+  }
+  .mnav-badge[hidden] { display: none; }
+
+  /* keep content and the toast clear of the tab bar */
+  #buyerView, #adminView .adm-main, #farmerView .adm-main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  #buyerView footer { padding-bottom: 8px; }
+  #toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* ---------- Buyer header: only the essentials on a phone ---------- */
+  #marketplacePage .topbar { height: 60px; min-height: 60px; padding: 0; flex-wrap: nowrap; gap: 8px; }
+  #marketplacePage .delivery-pill,
+  #marketplacePage #userInfo > div:first-child,
+  #marketplacePage #topbarCartBtn,
+  #marketplacePage #myOrdersButton,
+  #marketplacePage #myProfileButton,
+  #marketplacePage #farmerDashBtn,
+  #marketplacePage #adminSwitch { display: none !important; }
+  #marketplacePage .top-actions { gap: 8px; margin-left: auto; }
+  #marketplacePage #userInfo { gap: 8px !important; }
+  #marketplacePage #logoutButton { padding: 8px 14px; }
+  /* a logged-out visitor on the shop page keeps the login buttons, but compact */
+  #marketplacePage #authButtons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #marketplacePage #authButtons .admin-switch { padding: 8px 10px; font-size: 10px; }
+
+  /* ---------- Admin and farmer: the drawer is opened from the "More" / "Menu" tab ---------- */
+  .adm-topbar { padding: 14px 0 12px; }
+  .adm-titles h1 { font-size: 22px; }
+  .adm-side { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+}
+
+/* ---------- Public landing page header on a phone ---------- */
+@media (max-width: 700px) {
+  .landing-nav { height: auto; min-height: 64px; padding: 10px 0; flex-wrap: wrap; gap: 8px; }
+  .nav-auth-btns { gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  .nav-auth-btns .admin-switch { padding: 8px 10px !important; font-size: 10px !important; }
+  #landingAdminBtn { font-size: 0 !important; padding: 8px 11px !important; }
+  #landingAdminBtn::before { content: '🔐'; font-size: 13px; }
+}
+
+/* ---------- Smaller screens: KPI cards two per row ---------- */
+@media (max-width: 560px) {
+  .adm .adm-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .adm .adm-kpi { padding: 14px; border-radius: 16px; }
+  .adm .adm-kpi > strong { font-size: 22px; letter-spacing: -.8px; }
+  .adm .adm-kpi-top { font-size: 11px; }
+  .adm .adm-kpi-ic { width: 26px; height: 26px; border-radius: 8px; font-size: 12px; }
+  .adm .adm-delta { font-size: 10px; }
+  .adm .adm-spark-wrap { display: none; }
+  .adm .adm-kpi-note { margin-top: 8px; font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .mnav-item { font-size: 9px; }
+  .mnav-item svg { width: 21px; height: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .mnav-item { transition: none; } }

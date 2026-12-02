@@ -176,6 +176,9 @@ function updateAuthUI() {
       buyerOrdersChip.textContent = userOrders.length === 0 ? 'No orders yet' : `${userOrders.length} order${userOrders.length !== 1 ? 's' : ''} placed`;
     }
     
+    // Phone navigation: farmers and admins get a Dashboard tab
+    document.getElementById("mnavDash")?.classList.toggle("hidden", !(user.role === 'admin' || user.role === 'farmer'));
+
     // Show/hide buttons based on role
     if (user.role === 'admin') {
       adminSwitch?.classList.remove("hidden");
@@ -839,16 +842,11 @@ function updateCartCount(){
   const topbarBadge = document.getElementById("topbarCartCount");
   if (topbarBadge) topbarBadge.textContent = count;
 
-  // Mobile basket bar
-  const bar = document.getElementById("cartBar");
-  if (bar) {
-    const total = Object.entries(cart).reduce((sum, [id, q]) => {
-      const p = products.find(x => x.id === Number(id));
-      return sum + (p ? p.price * q : 0);
-    }, 0);
-    document.getElementById("cartBarCount").textContent = count;
-    document.getElementById("cartBarTotal").textContent = peso(total);
-    bar.hidden = count === 0 || !isAuthenticated();
+  // Phone navigation badge
+  const navBadge = document.getElementById("mnavCartCount");
+  if (navBadge) {
+    navBadge.textContent = count;
+    navBadge.hidden = count === 0;
   }
 }
 
@@ -907,12 +905,6 @@ document.querySelectorAll(".category").forEach(b => b.addEventListener("click", 
   document.querySelectorAll(".category").forEach(x => x.classList.toggle("active", x === b));
   renderProducts();
 }));
-
-// Mobile basket bar opens the basket
-document.getElementById("cartBar")?.addEventListener("click", () => {
-  renderCart();
-  document.getElementById("cartDialog")?.showModal();
-});
 
 // Quick orders chip in buyer hero
 document.getElementById("buyerOrdersChip")?.addEventListener("click", () => {
@@ -1649,6 +1641,8 @@ const PANEL_INFO = {
 
 function activatePanel(panel){
   document.querySelectorAll(".adm-nav-item").forEach(b=>b.classList.toggle("active",b.dataset.panel===panel));
+  document.querySelectorAll("#admMnav [data-panel]").forEach(b=>b.classList.toggle("active",b.dataset.panel===panel));
+  document.getElementById("admMnavMore")?.classList.toggle("active", panel === "farmers" || panel === "users");
   document.querySelectorAll("#adminView .admin-panel").forEach(p=>p.classList.add("hidden"));
   const target = document.getElementById("admin"+panel[0].toUpperCase()+panel.slice(1));
   if (target) target.classList.remove("hidden");
@@ -1716,6 +1710,9 @@ const FARMER_TAB_INFO = {
 // Farmer tab switching
 function activateFarmerTab(tabId) {
   document.querySelectorAll("#fmNav .adm-nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.fpanel === tabId);
+  });
+  document.querySelectorAll("#fmMnav [data-fpanel]").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.fpanel === tabId);
   });
   document.querySelectorAll(".farmer-panel-section").forEach(sec => {
@@ -2120,6 +2117,30 @@ if (isAuthenticated()) {
     showView('buyer');
   }
 }
+
+// ========================================
+// PHONE NAVIGATION (bottom tab bar; hidden on desktop by mobile.css)
+// ========================================
+document.querySelectorAll("#admMnav [data-panel]").forEach(b => b.addEventListener("click", () => activatePanel(b.dataset.panel)));
+document.querySelectorAll("#fmMnav [data-fpanel]").forEach(b => b.addEventListener("click", () => activateFarmerTab(b.dataset.fpanel)));
+document.querySelectorAll("[data-more]").forEach(b => b.addEventListener("click", () => {
+  document.getElementById(b.dataset.more === "admin" ? "adminView" : "farmerView")?.classList.add("nav-open");
+}));
+
+document.querySelectorAll("#buyerMnav [data-mnav]").forEach(b => b.addEventListener("click", () => {
+  const action = b.dataset.mnav;
+  if (action === "shop") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (action === "cart") {
+    document.getElementById("topbarCartBtn")?.click();
+  } else if (action === "orders") {
+    document.getElementById("myOrdersButton")?.click();
+  } else if (action === "profile") {
+    document.getElementById("myProfileButton")?.click();
+  } else if (action === "dashboard") {
+    showView(isAdmin() ? "admin" : "farmer");
+  }
+}));
 
 // ========================================
 // REALTIME: update this screen when anyone changes data in the cloud

@@ -134,10 +134,6 @@
 .bv-banner #farmerInfoButton { border: 0; background: #14301f; color: #fff; border-radius: 12px; padding: 14px 20px; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; transition: background .15s; }
 .bv-banner #farmerInfoButton:hover { background: #1f7a4d; }
 
-/* ---------- Mobile basket bar ---------- */
-.bv-cartbar { display: none; }
-.bv-cartbar[hidden] { display: none !important; }
-
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
   .bv-hero { grid-template-columns: 1fr; padding: 26px 22px; }
@@ -158,13 +154,5 @@
   .pc-add, .pc-step { width: 100%; justify-content: center; text-align: center; }
   .pc-step { display: flex; justify-content: space-between; }
   .bv-bar-right { width: 100%; } .bv-bar .market-sort-dropdown { flex: 1; } .bv-cart { display: none !important; }
-  .bv-cartbar {
-    position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    border: 0; border-radius: 16px; padding: 15px 18px; background: #14301f; color: #fff; font: 700 13px 'DM Sans', sans-serif; cursor: pointer;
-    box-shadow: 0 16px 36px rgba(20, 48, 31, .35);
-  }
-  .bv-cartbar-l b { background: #f5c26e; color: #14301f; border-radius: 999px; padding: 2px 9px; margin-right: 4px; }
-  .bv-cartbar-r { color: #f5c26e; font-weight: 800; }
-  #buyerView footer { padding-bottom: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { .pc, .pc-photo img { transition: none; } }

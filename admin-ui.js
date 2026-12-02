@@ -301,6 +301,8 @@ function renderBadges() {
   const set = (id, n) => { const el = $(id); if (el) { el.textContent = n; el.hidden = n === 0; } };
   set('navOrdersBadge', pendingOrders);
   set('navPendingBadge', pendingApprovals);
+  set('mnavOrdersBadge', pendingOrders);
+  set('mnavPendingBadge', pendingApprovals);
 }
 
 export function exportOrdersCsv() {

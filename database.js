@@ -113,7 +113,8 @@ async function load(table) {
   else if (table === 'farmer_products') query = sb.from('farmer_products').select('*').order('submitted_at');
   else if (table === 'profiles') query = sb.from('profiles').select('*').order('created_at');
   else if (table === 'order_items') query = sb.from('order_items').select('*').order('created_at');
-  const { data, error } = await query;
+  const { data: rawData, error } = await query;
+  const data = rawData ?? [];
   if (error) {
     console.warn(`Could not load ${table}:`, error.message);
     if (table === 'order_items') { state.salesReady = false; state.orderItems = []; }
