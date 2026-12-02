@@ -236,6 +236,14 @@ document.getElementById("topbarAdminBtn")?.addEventListener("click", () => {
   document.getElementById("loginDialog")?.showModal();
 });
 
+// Login errors stay visible inside the dialog (the toast disappears too quickly to read)
+function showLoginError(id, message) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = message || '';
+  el.classList.toggle('hidden', !message);
+}
+
 // User Login (Buyer / Farmer only - Separated from Admin)
 document.getElementById("userLoginForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -243,6 +251,7 @@ document.getElementById("userLoginForm")?.addEventListener("submit", async (e) =
   const password = document.getElementById("loginPassword").value;
   
   const submitBtn = e.submitter; if (submitBtn) submitBtn.disabled = true;
+  showLoginError('userLoginError', '');
   const result = await loginUser(email, password);
   if (submitBtn) submitBtn.disabled = false;
   if (result.success) {
@@ -261,6 +270,7 @@ document.getElementById("userLoginForm")?.addEventListener("submit", async (e) =
     }
   } else {
     notify(result.error);
+    showLoginError('userLoginError', result.error);
     if (result.useAdminPortal) {
       setLoginTab('admin');
       const adminEmailInput = document.getElementById("adminModalEmail");
@@ -275,6 +285,7 @@ document.getElementById("adminModalLoginForm")?.addEventListener("submit", async
   const email = document.getElementById("adminModalEmail").value.trim();
   const password = document.getElementById("adminModalPassword").value;
   
+  showLoginError('adminLoginError', '');
   const result = await loginAdmin(email, password);
   if (result.success) {
     products = getProducts();
@@ -286,6 +297,7 @@ document.getElementById("adminModalLoginForm")?.addEventListener("submit", async
     document.getElementById("adminModalLoginForm").reset();
   } else {
     notify(result.error);
+    showLoginError('adminLoginError', result.error);
   }
 });
 

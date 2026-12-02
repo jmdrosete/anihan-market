@@ -909,3 +909,9 @@
 
 /* Full-bleed sections (marquee, gallery) must not create a horizontal scrollbar */
 #landingPage { overflow-x: clip; }
+
+/* Login errors that stay on screen */
+.login-error {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca;
+  color: #b91c1c; font-size: 12px; font-weight: 600; line-height: 1.5; word-break: break-word;
+}
