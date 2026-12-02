@@ -118,7 +118,8 @@ create trigger on_auth_user_created
 create or replace function public.protect_profile_role()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.role is distinct from old.role and not public.is_admin() then
+  -- auth.uid() is null when the change is made from the SQL Editor or a server (never from a website visitor)
+  if new.role is distinct from old.role and auth.uid() is not null and not public.is_admin() then
     raise exception 'You cannot change your role';
   end if;
   return new;
